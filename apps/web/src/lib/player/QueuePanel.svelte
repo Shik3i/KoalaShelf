@@ -46,9 +46,9 @@
 		{@const v = view(item)}
 		<li animate:flip={{ duration: dur(260) }} in:fly={flyUp(10)} out:fade={{ duration: dur(160) }}>
 			<button class="row" onclick={() => player.play(item.id)} aria-label={t.queuePlay(v.title)}>
-				<span class="cover"
-					><Cover title={v.title} author={v.author} src={v.cover} sizes="44px" /></span
-				>
+				<span class="cover">
+					<Cover title={v.title} author={v.author} src={v.cover} sizes="44px" />
+				</span>
 				<span class="text">
 					<strong>{v.title}</strong>
 					<small class="muted">{v.author} · {duration(v.duration)}</small>
@@ -59,14 +59,18 @@
 				disabled={i === 0}
 				onclick={() => queue.move(item.id, -1)}
 				aria-label={t.queueUp}
-				title={t.queueUp}><ChevronUp size={18} /></button
+				title={t.queueUp}
 			>
+				<ChevronUp size={18} />
+			</button>
 			<button
 				class="icon"
 				onclick={() => remove(item.id)}
 				aria-label={t.queueRemove}
-				title={t.queueRemove}><X size={18} /></button
+				title={t.queueRemove}
 			>
+				<X size={18} />
+			</button>
 		</li>
 	{:else}
 		<li class="muted empty">{t.queueEmpty}</li>

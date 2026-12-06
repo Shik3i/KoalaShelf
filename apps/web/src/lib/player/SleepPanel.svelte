@@ -84,8 +84,10 @@
 		<button
 			class="chip"
 			aria-pressed={player.sleep.kind === 'off'}
-			onclick={() => player.setSleep({ kind: 'off' })}>{t.timerOff}</button
+			onclick={() => player.setSleep({ kind: 'off' })}
 		>
+			{t.timerOff}
+		</button>
 		<button
 			class="chip"
 			aria-pressed={player.sleep.kind === 'chapter'}
@@ -115,15 +117,19 @@
 						class="step"
 						onclick={() => bump(which, -SMART_STEP)}
 						aria-label={t.timerLess(label)}
-						title={t.timerLess(label)}><Minus size={16} /></button
+						title={t.timerLess(label)}
 					>
+						<Minus size={16} />
+					</button>
 					<output class="tabular" aria-live="polite">{t.timerMinutes(value)}</output>
 					<button
 						class="step"
 						onclick={() => bump(which, SMART_STEP)}
 						aria-label={t.timerMore(label)}
-						title={t.timerMore(label)}><Plus size={16} /></button
+						title={t.timerMore(label)}
 					>
+						<Plus size={16} />
+					</button>
 				</div>
 			</div>
 		{/each}
@@ -150,16 +156,16 @@
 
 	<div class="go">
 		{#if running && unchanged}
-			<span class="live" role="status"
-				><span class="dot" aria-hidden="true"></span>{t.timerRunning}</span
-			>
+			<span class="live" role="status">
+				<span class="dot" aria-hidden="true"></span>{t.timerRunning}
+			</span>
 		{:else}
 			<button class="btn primary" onclick={start}>{running ? t.timerUpdate : t.timerStart}</button>
 		{/if}
 		{#if player.sleep.kind !== 'off'}
-			<button class="btn ghost" onclick={() => player.setSleep({ kind: 'off' })}
-				>{t.timerStop}</button
-			>
+			<button class="btn ghost" onclick={() => player.setSleep({ kind: 'off' })}>
+				{t.timerStop}
+			</button>
 		{/if}
 	</div>
 {/if}
@@ -172,9 +178,9 @@
 		{/each}
 	</div>
 {/if}
-<a class="auto muted" href="/settings#sleep" onclick={() => (player.expanded = false)}
-	>{prefs.autoSleep ? t.autoSleepOn : t.autoSleepOff}</a
->
+<a class="auto muted" href="/settings#sleep" onclick={() => (player.expanded = false)}>
+	{prefs.autoSleep ? t.autoSleepOn : t.autoSleepOff}
+</a>
 
 <style>
 	.extend {

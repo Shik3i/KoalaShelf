@@ -180,9 +180,9 @@
 			<p class="muted admin-viewing-subtitle">
 				<span class="admin-badge">{i18n.m.stats.adminBadge}</span>
 				<span>{i18n.m.stats.viewingUser(selectedUser.username)}</span>
-				<button type="button" class="link-btn" onclick={() => (selectedUserId = null)}
-					>{i18n.m.stats.resetToMe}</button
-				>
+				<button type="button" class="link-btn" onclick={() => (selectedUserId = null)}>
+					{i18n.m.stats.resetToMe}
+				</button>
 			</p>
 		{:else}
 			<p class="muted intro">{t.intro}</p>
@@ -201,10 +201,10 @@
 				<option value="">👤 {i18n.m.stats.viewingSelf} ({session.user?.username})</option>
 				{#each users as u (u.id)}
 					{#if u.id !== session.user?.id}
-						<option value={u.id}
-							>👥 {u.username}
-							{u.type === 'root' || u.type === 'admin' ? `(${u.type})` : ''}</option
-						>
+						<option value={u.id}>
+							👥 {u.username}
+							{u.type === 'root' || u.type === 'admin' ? `(${u.type})` : ''}
+						</option>
 					{/if}
 				{/each}
 			</select>
@@ -251,9 +251,9 @@
 	</div>
 	{#if page + 1 < pages}
 		<div class="more">
-			<button class="btn ghost" class:is-loading={loading} onclick={() => load(page + 1)}
-				>{t.more}</button
-			>
+			<button class="btn ghost" class:is-loading={loading} onclick={() => load(page + 1)}>
+				{t.more}
+			</button>
 		</div>
 	{/if}
 {/if}

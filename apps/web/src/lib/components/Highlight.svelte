@@ -10,9 +10,9 @@
 	const marked = $derived(parts.some((p) => p.hit));
 </script>
 
-{#if marked}<span aria-hidden="true"
-		>{#each parts as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}</span
-	><span class="sr-only">{text}</span>{:else}{text}{/if}
+{#if marked}<span aria-hidden="true">
+		{#each parts as p, i (i)}{#if p.hit}<mark>{p.text}</mark>{:else}{p.text}{/if}{/each}
+	</span><span class="sr-only">{text}</span>{:else}{text}{/if}
 
 <style>
 	mark {

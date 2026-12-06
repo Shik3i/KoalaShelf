@@ -93,9 +93,9 @@
 	{:else}
 		<div class="numbers">
 			<div>
-				<strong class="display"
-					><CountUp value={data.totalListeningTime} format={duration} /></strong
-				>
+				<strong class="display">
+					<CountUp value={data.totalListeningTime} format={duration} />
+				</strong>
 				<span class="muted">{t.listened}</span>
 			</div>
 			<div>
@@ -166,9 +166,9 @@
 				{#if data.longestAudiobookFinished}
 					<p>
 						<span class="label">{t.longest}</span>
-						<a href="/book/{data.longestAudiobookFinished.id}"
-							><strong>{data.longestAudiobookFinished.title}</strong></a
-						>
+						<a href="/book/{data.longestAudiobookFinished.id}">
+							<strong>{data.longestAudiobookFinished.title}</strong>
+						</a>
 						<span class="muted">{duration(data.longestAudiobookFinished.duration)}</span>
 					</p>
 				{/if}

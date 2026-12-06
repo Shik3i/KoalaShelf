@@ -212,9 +212,9 @@
 			<p class="muted admin-viewing-subtitle">
 				<span class="admin-badge">{t.adminBadge}</span>
 				<span>{t.viewingUser(selectedUser.username)}</span>
-				<button type="button" class="link-btn" onclick={() => (selectedUserId = null)}
-					>{t.resetToMe}</button
-				>
+				<button type="button" class="link-btn" onclick={() => (selectedUserId = null)}>
+					{t.resetToMe}
+				</button>
 			</p>
 		{/if}
 	</div>
@@ -231,10 +231,10 @@
 				<option value="">👤 {t.viewingSelf} ({session.user?.username})</option>
 				{#each users as u (u.id)}
 					{#if u.id !== session.user?.id}
-						<option value={u.id}
-							>👥 {u.username}
-							{u.type === 'root' || u.type === 'admin' ? `(${u.type})` : ''}</option
-						>
+						<option value={u.id}>
+							👥 {u.username}
+							{u.type === 'root' || u.type === 'admin' ? `(${u.type})` : ''}
+						</option>
 					{/if}
 				{/each}
 			</select>
@@ -254,24 +254,24 @@
 {:else if stats}
 	<div class="tiles">
 		<div class="tile card">
-			<span class="label">{t.total}</span><strong class="display"
-				><CountUp value={stats.totalTime} format={duration} /></strong
-			>
+			<span class="label">{t.total}</span><strong class="display">
+				<CountUp value={stats.totalTime} format={duration} />
+			</strong>
 		</div>
 		<div class="tile card">
-			<span class="label">{t.today}</span><strong class="display"
-				><CountUp value={stats.today} format={duration} /></strong
-			>
+			<span class="label">{t.today}</span><strong class="display">
+				<CountUp value={stats.today} format={duration} />
+			</strong>
 		</div>
 		<div class="tile card">
-			<span class="label">{t.days}</span><strong class="display tabular"
-				><CountUp value={activeDays} /></strong
-			>
+			<span class="label">{t.days}</span><strong class="display tabular">
+				<CountUp value={activeDays} />
+			</strong>
 		</div>
 		<div class="tile card">
-			<span class="label">{t.streak}</span><strong class="display"
-				><CountUp value={streak} format={(n) => t.streakDays(Math.round(n))} /></strong
-			>
+			<span class="label">{t.streak}</span><strong class="display">
+				<CountUp value={streak} format={(n) => t.streakDays(Math.round(n))} />
+			</strong>
 		</div>
 	</div>
 
@@ -288,8 +288,9 @@
 						class="chip"
 						aria-pressed={prefs.dailyGoal === m}
 						onclick={() => prefs.set('dailyGoal', m)}
-						>{m ? i18n.m.player.timerMinutes(m) : i18n.m.settings.off}</button
 					>
+						{m ? i18n.m.player.timerMinutes(m) : i18n.m.settings.off}
+					</button>
 				{/each}
 			</div>
 			{#if prefs.dailyGoal}

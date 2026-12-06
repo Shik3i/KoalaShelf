@@ -104,9 +104,9 @@
 		title={tooltip}
 		onclick={() => onselect?.(item.id)}
 	>
-		<span class="check" aria-hidden="true"
-			>{#if selected}<Check size={16} strokeWidth={3} />{/if}</span
-		>
+		<span class="check" aria-hidden="true">
+			{#if selected}<Check size={16} strokeWidth={3} />{/if}
+		</span>
 		{@render body()}
 	</button>
 {:else}

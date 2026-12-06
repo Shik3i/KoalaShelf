@@ -148,8 +148,10 @@
 						class="icon"
 						type="button"
 						onclick={() => (renaming = false)}
-						aria-label={t.cancel}><X size={18} /></button
+						aria-label={t.cancel}
 					>
+						<X size={18} />
+					</button>
 				</form>
 			{:else}
 				<h1>{list.name}</h1>
@@ -200,16 +202,16 @@
 				<li animate:flip={{ duration: dur(260) }}>
 					<a href="/book/{item.id}">
 						<span class="n display">{i + 1}</span>
-						<span class="mini"
-							><Cover title={v.title} author={v.author} src={v.cover} sizes="56px" /></span
-						>
+						<span class="mini">
+							<Cover title={v.title} author={v.author} src={v.cover} sizes="56px" />
+						</span>
 						<span class="meta">
 							<strong>{v.title}</strong>
-							<span class="muted"
-								>{v.author} · {duration(v.duration)}{status === 'done'
+							<span class="muted">
+								{v.author} · {duration(v.duration)}{status === 'done'
 									? ` · ${i18n.m.library.done}`
-									: ''}</span
-							>
+									: ''}
+							</span>
 						</span>
 					</a>
 					<button
@@ -217,21 +219,27 @@
 						disabled={i === 0}
 						onclick={() => move(i, -1)}
 						aria-label={t.moveUp(v.title)}
-						title={t.moveUp(v.title)}><ChevronUp size={18} /></button
+						title={t.moveUp(v.title)}
 					>
+						<ChevronUp size={18} />
+					</button>
 					<button
 						class="icon"
 						disabled={i === items.length - 1}
 						onclick={() => move(i, 1)}
 						aria-label={t.moveDown(v.title)}
-						title={t.moveDown(v.title)}><ChevronDown size={18} /></button
+						title={t.moveDown(v.title)}
 					>
+						<ChevronDown size={18} />
+					</button>
 					<button
 						class="icon"
 						onclick={() => remove(i)}
 						aria-label={t.removeItem(v.title)}
-						title={t.removeItem(v.title)}><X size={18} /></button
+						title={t.removeItem(v.title)}
 					>
+						<X size={18} />
+					</button>
 				</li>
 			{/each}
 		</ol>

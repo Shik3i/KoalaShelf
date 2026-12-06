@@ -44,9 +44,9 @@
 		/>
 	</svg>
 	<span class="mid" aria-hidden="true">
-		{#if done}<Check size={size * 0.36} strokeWidth={3} />{:else}<span class="n tabular"
-				>{minutes}</span
-			><span class="of">/{goal}</span>{/if}
+		{#if done}<Check size={size * 0.36} strokeWidth={3} />{:else}<span class="n tabular">
+				{minutes}
+			</span><span class="of">/{goal}</span>{/if}
 	</span>
 	{#if streak}
 		<span class="streak tabular" aria-hidden="true"><Flame size={12} />{streak}</span>

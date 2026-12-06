@@ -161,17 +161,17 @@
 			<li>
 				<a href="/book/{item.id}" class:current={item.id === next?.id}>
 					<span class="vol display">{volume(item.media.metadata.seriesName) || '·'}</span>
-					<span class="mini"
-						><Cover title={v.title} author={v.author} src={v.cover} sizes="56px" /></span
-					>
+					<span class="mini">
+						<Cover title={v.title} author={v.author} src={v.cover} sizes="56px" />
+					</span>
 					<span class="meta">
 						<strong>{v.title}</strong>
 						<span class="muted">{v.author} · {duration(v.duration)}</span>
 					</span>
 					{#if status === 'done'}
-						<span class="done" title={i18n.m.library.done}
-							><Check size={16} aria-label={i18n.m.library.done} /></span
-						>
+						<span class="done" title={i18n.m.library.done}>
+							<Check size={16} aria-label={i18n.m.library.done} />
+						</span>
 					{:else if status === 'running'}
 						<span class="pct tabular">{Math.round((p?.progress ?? 0) * 100)} %</span>
 					{/if}

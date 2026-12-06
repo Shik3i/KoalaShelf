@@ -58,14 +58,17 @@
 										class="btn ghost sm"
 										disabled={session.switching}
 										onclick={() => (a.tokens ? switchAccount(a.key) : goto(addAccountUrl(a)))}
-										>{a.tokens ? t.switch : t.signInAgain}</button
 									>
+										{a.tokens ? t.switch : t.signInAgain}
+									</button>
 								{/if}
 								<button
 									class="btn ghost sm"
 									onclick={() => (confirming = a.key)}
-									aria-label={t.signOutOf(a.user.username, g.label)}>{t.signOut}</button
+									aria-label={t.signOutOf(a.user.username, g.label)}
 								>
+									{t.signOut}
+								</button>
 							{/if}
 						</span>
 					</li>

@@ -192,9 +192,9 @@
 										<strong>{a.user.username}</strong>
 										<span class="muted">{g.label}</span>
 									</span>
-									{#if !a.tokens}<span class="again"
-											><KeyRound size={14} aria-hidden="true" />{t.signInAgain}</span
-										>{/if}
+									{#if !a.tokens}<span class="again">
+											<KeyRound size={14} aria-hidden="true" />{t.signInAgain}
+										</span>{/if}
 								</button>
 							</li>
 						{/each}
@@ -246,8 +246,10 @@
 								type="button"
 								class="x"
 								aria-label={t.serverForget}
-								onclick={() => (recent = forgetServer(r))}>✕</button
+								onclick={() => (recent = forgetServer(r))}
 							>
+								✕
+							</button>
 						</span>
 					{/each}
 				</div>

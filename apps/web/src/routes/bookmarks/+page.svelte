@@ -109,12 +109,12 @@
 	{#if marks?.length}
 		<div class="export" role="group" aria-label={i18n.m.exports.label}>
 			<span class="muted">{i18n.m.exports.label}</span>
-			<button class="chip outline" onclick={exportMarkdown}
-				><FileText size={14} aria-hidden="true" />Markdown</button
-			>
-			<button class="chip outline" onclick={exportCsv}
-				><Sheet size={14} aria-hidden="true" />CSV</button
-			>
+			<button class="chip outline" onclick={exportMarkdown}>
+				<FileText size={14} aria-hidden="true" />Markdown
+			</button>
+			<button class="chip outline" onclick={exportCsv}>
+				<Sheet size={14} aria-hidden="true" />CSV
+			</button>
 		</div>
 	{/if}
 </div>
@@ -130,14 +130,14 @@
 		{@const v = g.item ? view(g.item) : null}
 		<section class="card">
 			<a class="book" href="/book/{g.id}">
-				<span class="c"
-					><Cover
+				<span class="c">
+					<Cover
 						title={v?.title ?? '…'}
 						author={v?.author ?? ''}
 						src={v?.cover ?? null}
 						sizes="56px"
-					/></span
-				>
+					/>
+				</span>
 				<span class="meta">
 					<strong>{v?.title ?? i18n.m.history.removed}</strong>
 					{#if v}<span class="muted">{v.author}</span>{/if}
@@ -159,14 +159,18 @@
 							class="icon"
 							onclick={() => copyMomentLink(g.id, m.time)}
 							aria-label={i18n.m.player.copyLink}
-							title={i18n.m.player.copyLink}><Link size={16} /></button
+							title={i18n.m.player.copyLink}
 						>
+							<Link size={16} />
+						</button>
 						<button
 							class="icon"
 							onclick={() => remove(m)}
 							aria-label={i18n.m.player.delete}
-							title={i18n.m.player.delete}><Trash2 size={16} /></button
+							title={i18n.m.player.delete}
 						>
+							<Trash2 size={16} />
+						</button>
 					</li>
 				{/each}
 			</ul>

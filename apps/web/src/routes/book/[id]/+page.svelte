@@ -304,31 +304,33 @@
 
 			<div class="info">
 				{#if meta.series[0]}
-					<a class="label series" href="/series/{meta.series[0].id}"
-						>{t.seriesBook(meta.series[0].name, meta.series[0].sequence)}</a
-					>
+					<a class="label series" href="/series/{meta.series[0].id}">
+						{t.seriesBook(meta.series[0].name, meta.series[0].sequence)}
+					</a>
 				{/if}
 				<h1>{v.title}</h1>
 				{#if meta.subtitle}<p class="subtitle">{meta.subtitle}</p>{/if}
 				<p class="people">
-					{#each unique(meta.authors, byId) as a, i (a.id)}{i ? ', ' : ''}<a href="/author/{a.id}"
-							>{a.name}</a
-						>{/each}
+					{#each unique(meta.authors, byId) as a, i (a.id)}{i ? ', ' : ''}<a href="/author/{a.id}">
+							{a.name}
+						</a>{/each}
 				</p>
 				{#if meta.narrators.length}
 					<p class="muted">
 						{t.readBy}
 						{#each unique(meta.narrators) as n, i (n)}{i ? ', ' : ''}<a
-								href="/library?narrator={encodeURIComponent(n)}">{n}</a
-							>{/each}
+								href="/library?narrator={encodeURIComponent(n)}"
+							>
+								{n}
+							</a>{/each}
 					</p>
 				{/if}
 
 				<div class="chips">
 					<span class="chip outline">{duration(item.media.duration)}</span>
-					{#if item.media.chapters.length}<span class="chip outline"
-							>{t.chapterCount(item.media.chapters.length)}</span
-						>{/if}
+					{#if item.media.chapters.length}<span class="chip outline">
+							{t.chapterCount(item.media.chapters.length)}
+						</span>{/if}
 					{#if meta.language}<span class="chip outline">{meta.language}</span>{/if}
 					{#if meta.publishedYear}<span class="chip outline">{meta.publishedYear}</span>{/if}
 				</div>
@@ -438,9 +440,9 @@
 					style:--ink-w="{ink.w}px"
 				>
 					<span class="ink" aria-hidden="true"></span>
-					<button role="tab" aria-selected={tab === 'chapters'} onclick={() => (tab = 'chapters')}
-						>{t.chapters}</button
-					>
+					<button role="tab" aria-selected={tab === 'chapters'} onclick={() => (tab = 'chapters')}>
+						{t.chapters}
+					</button>
 					<button
 						role="tab"
 						aria-selected={tab === 'bookmarks'}
@@ -449,19 +451,19 @@
 						{t.bookmarks}{bookmarks.length ? ` · ${bookmarks.length}` : ''}
 					</button>
 					{#if !data.offline}
-						<button role="tab" aria-selected={tab === 'history'} onclick={() => (tab = 'history')}
-							>{t.history}</button
-						>
+						<button role="tab" aria-selected={tab === 'history'} onclick={() => (tab = 'history')}>
+							{t.history}
+						</button>
 					{/if}
 					{#if item.media.audioFiles.length}
-						<button role="tab" aria-selected={tab === 'files'} onclick={() => (tab = 'files')}
-							>{t.filesTab}</button
-						>
+						<button role="tab" aria-selected={tab === 'files'} onclick={() => (tab = 'files')}>
+							{t.filesTab}
+						</button>
 					{/if}
 					{#if more.length}
-						<button role="tab" aria-selected={tab === 'more'} onclick={() => (tab = 'more')}
-							>{t.moreByAuthor}</button
-						>
+						<button role="tab" aria-selected={tab === 'more'} onclick={() => (tab = 'more')}>
+							{t.moreByAuthor}
+						</button>
 					{/if}
 				</div>
 
@@ -551,14 +553,18 @@
 					{#if meta.genres.length}<dt>{t.genre}</dt>
 						<dd>
 							{#each unique(meta.genres) as g, i (g)}{i ? ', ' : ''}<a
-									href="/library?genre={encodeURIComponent(g)}">{g}</a
-								>{/each}
+									href="/library?genre={encodeURIComponent(g)}"
+								>
+									{g}
+								</a>{/each}
 						</dd>{/if}
 					{#if item.media.tags?.length}<dt>{t.tags}</dt>
 						<dd>
 							{#each unique(item.media.tags) as g, i (g)}{i ? ', ' : ''}<a
-									href="/library?tag={encodeURIComponent(g)}">{g}</a
-								>{/each}
+									href="/library?tag={encodeURIComponent(g)}"
+								>
+									{g}
+								</a>{/each}
 						</dd>{/if}
 					{#if meta.publishedYear}<dt>{t.published}</dt>
 						<dd>{meta.publishedYear}</dd>{/if}

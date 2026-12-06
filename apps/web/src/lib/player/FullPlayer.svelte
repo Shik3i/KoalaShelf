@@ -204,11 +204,9 @@
 				</button>
 				<span class="label chapter-label">
 					{#key player.chapterIndex}
-						<span in:fly={flyUp(8)}
-							>{player.chapter
-								? t.chapterOf(player.chapterIndex + 1, player.chapters.length)
-								: ''}</span
-						>
+						<span in:fly={flyUp(8)}>
+							{player.chapter ? t.chapterOf(player.chapterIndex + 1, player.chapters.length) : ''}
+						</span>
 					{/key}
 				</span>
 				<span class="tools">
@@ -252,9 +250,9 @@
 						<ListOrdered size={22} />
 						{#if queue.items.length}
 							{#key queue.items.length}
-								<span class="badge tabular" in:scale={{ start: 0.4, duration: dur(260) }}
-									>{queue.items.length}</span
-								>
+								<span class="badge tabular" in:scale={{ start: 0.4, duration: dur(260) }}>
+									{queue.items.length}
+								</span>
 							{/key}
 						{/if}
 					</button>
@@ -319,25 +317,26 @@
 								</button>
 							{/if}
 							<span class="muted tabular">{remainingLabel}</span>
-							<span class="muted tabular ends"
-								>{t.endsAt(endsAt(scope.chapter ? scope.end : player.duration))}</span
-							>
+							<span class="muted tabular ends">
+								{t.endsAt(endsAt(scope.chapter ? scope.end : player.duration))}
+							</span>
 						</span>
 					</div>
 
 					<Timeline />
 
 					<div class="transport">
-						<button class="ctl" onclick={() => player.prevChapter()} aria-label={t.prevChapter}
-							><SkipBack size={22} /></button
-						>
+						<button class="ctl" onclick={() => player.prevChapter()} aria-label={t.prevChapter}>
+							<SkipBack size={22} />
+						</button>
 						<button
 							class="ctl"
 							onclick={() => (player.back(), backN++)}
 							aria-label={t.back(prefs.skipBack)}
 						>
-							{#key backN}<span class="jump back" class:go={backN > 0}><RotateCcw size={26} /></span
-								>{/key}
+							{#key backN}<span class="jump back" class:go={backN > 0}>
+									<RotateCcw size={26} />
+								</span>{/key}
 							<span class="n">{prefs.skipBack}</span>
 						</button>
 						<button
@@ -353,13 +352,14 @@
 							onclick={() => (player.forward(), fwdN++)}
 							aria-label={t.forward(prefs.skipForward)}
 						>
-							{#key fwdN}<span class="jump fwd" class:go={fwdN > 0}><RotateCw size={26} /></span
-								>{/key}
+							{#key fwdN}<span class="jump fwd" class:go={fwdN > 0}>
+									<RotateCw size={26} />
+								</span>{/key}
 							<span class="n">{prefs.skipForward}</span>
 						</button>
-						<button class="ctl" onclick={() => player.nextChapter()} aria-label={t.nextChapter}
-							><SkipForward size={22} /></button
-						>
+						<button class="ctl" onclick={() => player.nextChapter()} aria-label={t.nextChapter}>
+							<SkipForward size={22} />
+						</button>
 					</div>
 
 					<div class="actions">
@@ -464,9 +464,9 @@
 									aria-label={t.bookmarkTitle}
 									maxlength="200"
 								/>
-								<button class="btn primary" type="submit"
-									>{t.addBookmark} · {clock(player.currentTime)}</button
-								>
+								<button class="btn primary" type="submit">
+									{t.addBookmark} · {clock(player.currentTime)}
+								</button>
 							</form>
 							{#if bookmarkError}<p class="err">{t.bookmarkFailed}</p>{/if}
 							<ul class="list">

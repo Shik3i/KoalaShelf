@@ -199,9 +199,9 @@
 								</p>
 								<div class="broken-actions">
 									<button class="btn primary" onclick={reset}>{i18n.m.common.retry}</button>
-									<button class="btn ghost" onclick={() => location.reload()}
-										>{i18n.m.common.reload}</button
-									>
+									<button class="btn ghost" onclick={() => location.reload()}>
+										{i18n.m.common.reload}
+									</button>
 								</div>
 							</div>
 						{/snippet}

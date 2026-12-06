@@ -71,13 +71,15 @@
 				type="button"
 				class="chip"
 				aria-pressed={selected.includes(o.value)}
-				onclick={() => toggle(o.value)}>{o.label}</button
+				onclick={() => toggle(o.value)}
 			>
+				{o.label}
+			</button>
 		{/each}
 		{#if hidden > 0}
-			<button type="button" class="chip outline more" onclick={() => (all = true)}
-				>{showAllLabel(hidden)}</button
-			>
+			<button type="button" class="chip outline more" onclick={() => (all = true)}>
+				{showAllLabel(hidden)}
+			</button>
 		{/if}
 	</div>
 </fieldset>

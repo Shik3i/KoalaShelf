@@ -158,29 +158,37 @@
 				onclick={() => {
 					filter = 'all';
 					at = 0;
-				}}>{t.filterAll}</button
+				}}
 			>
+				{t.filterAll}
+			</button>
 			<button
 				class="chip {filter === 'unfinished' ? 'active' : ''}"
 				onclick={() => {
 					filter = 'unfinished';
 					at = 0;
-				}}>{t.filterUnfinished}</button
+				}}
 			>
+				{t.filterUnfinished}
+			</button>
 			<button
 				class="chip {filter === 'short' ? 'active' : ''}"
 				onclick={() => {
 					filter = 'short';
 					at = 0;
-				}}>{t.filterShort}</button
+				}}
 			>
+				{t.filterShort}
+			</button>
 			<button
 				class="chip {filter === 'long' ? 'active' : ''}"
 				onclick={() => {
 					filter = 'long';
 					at = 0;
-				}}>{t.filterLong}</button
+				}}
 			>
+				{t.filterLong}
+			</button>
 		</div>
 
 		{#if loading && items.length === 0}
@@ -201,8 +209,10 @@
 					onclick={() => {
 						filter = 'all';
 						at = 0;
-					}}>{t.filterAll}</button
+					}}
 				>
+					{t.filterAll}
+				</button>
 			</div>
 		{:else if current && currentView}
 			<div class="record-stage">

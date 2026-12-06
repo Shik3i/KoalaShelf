@@ -18,16 +18,20 @@
 		disabled={player.rate <= MIN_RATE}
 		onclick={() => player.setRate(player.rate - RATE_STEP)}
 		aria-label={t.slower}
-		title={t.slower}><Minus size={18} /></button
+		title={t.slower}
 	>
+		<Minus size={18} />
+	</button>
 	<output class="value display tabular" aria-live="polite">{speed(player.rate)}</output>
 	<button
 		class="step"
 		disabled={player.rate >= MAX_RATE}
 		onclick={() => player.setRate(player.rate + RATE_STEP)}
 		aria-label={t.faster}
-		title={t.faster}><Plus size={18} /></button
+		title={t.faster}
 	>
+		<Plus size={18} />
+	</button>
 </div>
 <input
 	class="slider"
@@ -42,9 +46,9 @@
 />
 <div class="opts" role="group" aria-label={t.speedChoices}>
 	{#each CHOICES as r (r)}
-		<button class="chip" aria-pressed={player.rate === r} onclick={() => player.setRate(r)}
-			>{speed(r)}</button
-		>
+		<button class="chip" aria-pressed={player.rate === r} onclick={() => player.setRate(r)}>
+			{speed(r)}
+		</button>
 	{/each}
 </div>
 <p class="muted hint">
