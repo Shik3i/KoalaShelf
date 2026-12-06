@@ -218,9 +218,9 @@
 		<div class="hero-info">
 			<div class="hero-top">
 				<span class="label accent">{t.continue}</span>
-				<button class="hide" onclick={hideHero} title={t.hide} aria-label={t.hide}
-					><X size={16} /></button
-				>
+				<button class="hide" onclick={hideHero} title={t.hide} aria-label={t.hide}>
+					<X size={16} />
+				</button>
 			</div>
 			<h2><a href="/book/{hero.id}">{heroView.title}</a></h2>
 			<p class="muted">{heroView.author}{heroView.narrator ? ` · ${heroView.narrator}` : ''}</p>

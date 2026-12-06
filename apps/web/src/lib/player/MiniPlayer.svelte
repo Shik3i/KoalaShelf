@@ -54,10 +54,10 @@
 					<span class="err" role="status">{player.error === 'fatal' ? t.errorFatal : t.error}</span>
 				{:else}
 					<span class="muted tabular">
-						{#if sleepText}<span class="sleep" title={t.timerActive(sleepText)}
-								><Timer size={12} aria-hidden="true" />{sleepText}</span
-							>{/if}{sub}</span
-					>
+						{#if sleepText}<span class="sleep" title={t.timerActive(sleepText)}>
+								<Timer size={12} aria-hidden="true" />{sleepText}
+							</span>{/if}{sub}
+					</span>
 				{/if}
 			</span>
 		</button>

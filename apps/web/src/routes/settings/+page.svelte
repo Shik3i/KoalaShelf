@@ -243,12 +243,16 @@
 					{own.adjusted ? t.customAdjusted : t.customOk}
 				</small>
 				<span class="previews" aria-hidden="true">
-					<span class="preview" style:background={own.light.accent} style:color={own.light.onAccent}
-						>{t.themeLight}</span
+					<span
+						class="preview"
+						style:background={own.light.accent}
+						style:color={own.light.onAccent}
 					>
-					<span class="preview" style:background={own.dark.accent} style:color={own.dark.onAccent}
-						>{t.themeDark}</span
-					>
+						{t.themeLight}
+					</span>
+					<span class="preview" style:background={own.dark.accent} style:color={own.dark.onAccent}>
+						{t.themeDark}
+					</span>
 				</span>
 			</div>
 		{/if}
@@ -586,15 +590,19 @@
 					disabled={i === 0}
 					onclick={() => moveShelf(id, -1)}
 					aria-label={t.moveUp(shelfLabel[id])}
-					title={t.moveUp(shelfLabel[id])}><ChevronUp size={18} /></button
+					title={t.moveUp(shelfLabel[id])}
 				>
+					<ChevronUp size={18} />
+				</button>
 				<button
 					class="move"
 					disabled={i === CUSTOM_SHELVES.length - 1}
 					onclick={() => moveShelf(id, 1)}
 					aria-label={t.moveDown(shelfLabel[id])}
-					title={t.moveDown(shelfLabel[id])}><ChevronDown size={18} /></button
+					title={t.moveDown(shelfLabel[id])}
 				>
+					<ChevronDown size={18} />
+				</button>
 			</li>
 		{/each}
 	</ol>
@@ -618,8 +626,9 @@
 					<button class="btn danger" onclick={removeAllDownloads}>{t.remove}</button>
 					<button class="btn ghost" onclick={() => (confirming = null)}>{t.cancel}</button>
 				{:else}
-					<button class="btn ghost" onclick={() => (confirming = 'downloads')}>{t.removeAll}</button
-					>
+					<button class="btn ghost" onclick={() => (confirming = 'downloads')}>
+						{t.removeAll}
+					</button>
 				{/if}
 			{/if}
 		</div>

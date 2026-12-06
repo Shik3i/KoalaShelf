@@ -99,8 +99,9 @@
 			</button>
 		{/if}
 	</div>
-	<button class="close" onclick={onclear} aria-label={t.done} title={t.done}><X size={18} /></button
-	>
+	<button class="close" onclick={onclear} aria-label={t.done} title={t.done}>
+		<X size={18} />
+	</button>
 </div>
 
 {#if picker}

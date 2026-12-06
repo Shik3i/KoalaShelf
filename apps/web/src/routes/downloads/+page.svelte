@@ -70,9 +70,9 @@
 <header>
 	<h1>{t.title}</h1>
 	{#if usage && list.length}
-		<span class="muted small"
-			>{t.usage(bytes(usage.size), bytes(Math.max(0, usage.quota - usage.used)))}</span
-		>
+		<span class="muted small">
+			{t.usage(bytes(usage.size), bytes(Math.max(0, usage.quota - usage.used)))}
+		</span>
 	{/if}
 </header>
 
@@ -149,9 +149,9 @@
 		{#each unique(list, byId) as b (b.id)}
 			{@const v = view(b.item)}
 			<li>
-				<a class="c" href="/book/{b.id}"
-					><Cover title={v.title} author={v.author} src={src(b)} sizes="64px" /></a
-				>
+				<a class="c" href="/book/{b.id}">
+					<Cover title={v.title} author={v.author} src={src(b)} sizes="64px" />
+				</a>
 				<a class="meta" href="/book/{b.id}">
 					<strong>{v.title}</strong>
 					<span class="muted">{v.author} · {duration(v.duration)} · {bytes(b.size)}</span>

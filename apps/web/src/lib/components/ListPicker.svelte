@@ -136,9 +136,9 @@
 						disabled={busy === e.id}
 						onclick={() => toggle(e)}
 					>
-						<span class="box" class:on={s !== false} aria-hidden="true"
-							>{#if s === true}<Check size={14} />{:else if s}<Minus size={14} />{/if}</span
-						>
+						<span class="box" class:on={s !== false} aria-hidden="true">
+							{#if s === true}<Check size={14} />{:else if s}<Minus size={14} />{/if}
+						</span>
 						<span class="name">{e.name}</span>
 						<span class="muted n">{e.ids.length}</span>
 					</button>

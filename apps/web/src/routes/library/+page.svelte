@@ -369,9 +369,9 @@
 	<div class="chips views" role="group" aria-label={t.views}>
 		{#each prefs.savedViews as v (v.id)}
 			<span class="saved">
-				<button class="chip" aria-pressed={v.query === viewQuery} onclick={() => openView(v.query)}
-					>{v.name}</button
-				>
+				<button class="chip" aria-pressed={v.query === viewQuery} onclick={() => openView(v.query)}>
+					{v.name}
+				</button>
 				<button
 					class="drop"
 					aria-label={t.deleteView(v.name)}
@@ -380,8 +380,10 @@
 						prefs.set(
 							'savedViews',
 							prefs.savedViews.filter((x) => x.id !== v.id)
-						)}><X size={12} /></button
+						)}
 				>
+					<X size={12} />
+				</button>
 			</span>
 		{/each}
 	</div>
@@ -393,8 +395,10 @@
 			<button
 				class="chip"
 				aria-pressed={query.status === s.id}
-				onclick={() => set({ status: s.id || null })}>{s.label}</button
+				onclick={() => set({ status: s.id || null })}
 			>
+				{s.label}
+			</button>
 		{/each}
 	</div>
 
@@ -426,8 +430,10 @@
 				aria-pressed={query.group && how.mode === 'paged'}
 				disabled={how.mode === 'set'}
 				title={how.mode === 'set' ? t.groupNeedsSimple : undefined}
-				onclick={() => set({ group: query.group ? null : '1' })}>{t.collapse}</button
+				onclick={() => set({ group: query.group ? null : '1' })}
 			>
+				{t.collapse}
+			</button>
 		{/if}
 		<label class="chip outline select">
 			<ArrowDownUp size={14} aria-hidden="true" />
@@ -441,8 +447,10 @@
 				class="chip outline"
 				onclick={() => set({ shuffle: String(Date.now()) })}
 				aria-label={t.shuffle}
-				title={t.shuffle}><Shuffle size={14} /></button
+				title={t.shuffle}
 			>
+				<Shuffle size={14} />
+			</button>
 		{:else}
 			<button
 				class="chip outline"
@@ -593,9 +601,9 @@
 					autofocus
 				/>
 				<button class="chip" type="submit">{t.save}</button>
-				<button class="chip outline" type="button" onclick={() => (naming = false)}
-					>{t.cancel}</button
-				>
+				<button class="chip outline" type="button" onclick={() => (naming = false)}>
+					{t.cancel}
+				</button>
 			</form>
 		{:else}
 			<button class="chip outline" onclick={() => (naming = true)}>
@@ -651,9 +659,9 @@
 			<li>
 				{#if selecting}
 					<button class="row" aria-pressed={selected.has(item.id)} onclick={() => pick(item.id)}>
-						<span class="tick" aria-hidden="true"
-							>{#if selected.has(item.id)}<Check size={14} strokeWidth={3} />{/if}</span
-						>
+						<span class="tick" aria-hidden="true">
+							{#if selected.has(item.id)}<Check size={14} strokeWidth={3} />{/if}
+						</span>
 						{@render row()}
 					</button>
 				{:else}

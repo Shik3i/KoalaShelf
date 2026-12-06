@@ -120,14 +120,16 @@
 					onclick={() => {
 						clearRecentSearches();
 						recent = [];
-					}}>{t.clearRecent}</button
+					}}
 				>
+					{t.clearRecent}
+				</button>
 			</div>
 			<div class="chips">
 				{#each recent as r (r)}
-					<button class="chip" onclick={() => (q = r)}
-						><History size={14} aria-hidden="true" />{r}</button
-					>
+					<button class="chip" onclick={() => (q = r)}>
+						<History size={14} aria-hidden="true" />{r}
+					</button>
 				{/each}
 			</div>
 		</section>
@@ -176,11 +178,11 @@
 					</div>
 					<span class="meta">
 						<strong><Highlight text={v.title} {query} /></strong>
-						<span class="muted"
-							><Highlight text={v.author} {query} />{v.narrator
+						<span class="muted">
+							<Highlight text={v.author} {query} />{v.narrator
 								? ' · '
-								: ''}{#if v.narrator}<Highlight text={v.narrator} {query} />{/if}</span
-						>
+								: ''}{#if v.narrator}<Highlight text={v.narrator} {query} />{/if}
+						</span>
 						{#if lib}<span class="lib">{lib}</span>{/if}
 					</span>
 				</a>
@@ -192,10 +194,10 @@
 		<h2 class="label">{t.series}</h2>
 		<div class="chips">
 			{#each result.series as s (s.series.id)}
-				<a class="chip" href="/series/{s.series.id}"
-					><Highlight text={s.series.name} {query} />
-					<span class="n">{s.books.length}</span></a
-				>
+				<a class="chip" href="/series/{s.series.id}">
+					<Highlight text={s.series.name} {query} />
+					<span class="n">{s.books.length}</span>
+				</a>
 			{/each}
 		</div>
 	{/if}
@@ -213,9 +215,9 @@
 		<h2 class="label">{t.narrators}</h2>
 		<div class="chips">
 			{#each unique(result.narrators, (n) => n.name) as n (n.name)}
-				<a class="chip" href="/library?narrator={encodeURIComponent(n.name)}"
-					><Highlight text={n.name} {query} /> <span class="n">{n.numBooks}</span></a
-				>
+				<a class="chip" href="/library?narrator={encodeURIComponent(n.name)}">
+					<Highlight text={n.name} {query} /> <span class="n">{n.numBooks}</span>
+				</a>
 			{/each}
 		</div>
 	{/if}
@@ -224,9 +226,9 @@
 		<h2 class="label">{t.genres}</h2>
 		<div class="chips">
 			{#each unique(result.genres, (g) => g.name) as g (g.name)}
-				<a class="chip" href="/library?genre={encodeURIComponent(g.name)}"
-					><Highlight text={g.name} {query} /> <span class="n">{g.numItems}</span></a
-				>
+				<a class="chip" href="/library?genre={encodeURIComponent(g.name)}">
+					<Highlight text={g.name} {query} /> <span class="n">{g.numItems}</span>
+				</a>
 			{/each}
 		</div>
 	{/if}
@@ -235,9 +237,9 @@
 		<h2 class="label">{t.tags}</h2>
 		<div class="chips">
 			{#each unique(result.tags, (g) => g.name) as g (g.name)}
-				<a class="chip" href="/library?tag={encodeURIComponent(g.name)}"
-					>#<Highlight text={g.name} {query} /> <span class="n">{g.numItems}</span></a
-				>
+				<a class="chip" href="/library?tag={encodeURIComponent(g.name)}">
+					#<Highlight text={g.name} {query} /> <span class="n">{g.numItems}</span>
+				</a>
 			{/each}
 		</div>
 	{/if}

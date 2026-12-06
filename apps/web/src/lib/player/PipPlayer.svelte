@@ -23,17 +23,17 @@
 		<div class="text">
 			<strong>{v.title}</strong>
 			<span class="muted">{player.chapter?.title ?? v.author}</span>
-			<span class="muted tabular"
-				>{clock(player.currentTime - scope.start)} / {clock(scope.end - scope.start)}</span
-			>
+			<span class="muted tabular">
+				{clock(player.currentTime - scope.start)} / {clock(scope.end - scope.start)}
+			</span>
 		</div>
 		<div class="ctl">
-			<button onclick={() => player.prevChapter()} aria-label={t.prevChapter}
-				><SkipBack size={18} /></button
-			>
-			<button onclick={() => player.back()} aria-label={t.back(prefs.skipBack)}
-				><RotateCcw size={20} /></button
-			>
+			<button onclick={() => player.prevChapter()} aria-label={t.prevChapter}>
+				<SkipBack size={18} />
+			</button>
+			<button onclick={() => player.back()} aria-label={t.back(prefs.skipBack)}>
+				<RotateCcw size={20} />
+			</button>
 			<button
 				class="play"
 				onclick={() => player.toggle()}
@@ -41,12 +41,12 @@
 			>
 				<PlayPauseIcon playing={player.playing} size={22} />
 			</button>
-			<button onclick={() => player.forward()} aria-label={t.forward(prefs.skipForward)}
-				><RotateCw size={20} /></button
-			>
-			<button onclick={() => player.nextChapter()} aria-label={t.nextChapter}
-				><SkipForward size={18} /></button
-			>
+			<button onclick={() => player.forward()} aria-label={t.forward(prefs.skipForward)}>
+				<RotateCw size={20} />
+			</button>
+			<button onclick={() => player.nextChapter()} aria-label={t.nextChapter}>
+				<SkipForward size={18} />
+			</button>
 		</div>
 		<div class="line" aria-hidden="true"></div>
 	</div>

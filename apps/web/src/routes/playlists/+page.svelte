@@ -59,11 +59,11 @@
 		<a class="list" href="/playlists/{p.id}">
 			<CoverMosaic {items} sizes="(max-width: 800px) 45vw, 220px" />
 			<strong>{p.name}</strong>
-			<span class="muted"
-				>{i18n.m.authors.books(items.length)}{items.length
+			<span class="muted">
+				{i18n.m.authors.books(items.length)}{items.length
 					? ` · ${duration(items.reduce((s, i) => s + i.media.duration, 0))}`
-					: ''}</span
-			>
+					: ''}
+			</span>
 		</a>
 	{/each}
 </div>

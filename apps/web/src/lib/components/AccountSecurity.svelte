@@ -109,16 +109,18 @@
 								/>{/if}
 						</span>
 						<span class="what">
-							<strong
-								>{a.app || t.unknown}{a.system ? ` · ${a.system}` : ''}{#if d.current}<span
-										class="badge">{t.thisDevice}</span
-									>{/if}</strong
-							>
-							<span class="muted"
-								>{t.lastUsed(ago(d.updatedAt))}{d.ipAddress
+							<strong>
+								{a.app || t.unknown}{a.system ? ` · ${a.system}` : ''}{#if d.current}<span
+										class="badge"
+									>
+										{t.thisDevice}
+									</span>{/if}
+							</strong>
+							<span class="muted">
+								{t.lastUsed(ago(d.updatedAt))}{d.ipAddress
 									? ` · ${d.ipAddress.replace(/^::ffff:/, '')}`
-									: ''}</span
-							>
+									: ''}
+							</span>
 						</span>
 						{#if !d.current}
 							<button class="btn ghost sm" onclick={() => signOut(d)}>{t.signOut}</button>
@@ -127,9 +129,9 @@
 				{/each}
 			</ul>
 			{#if sorted.length > shown.length}
-				<button class="btn ghost sm more" onclick={() => (showAll = true)}
-					>{t.showAll(sorted.length)}</button
-				>
+				<button class="btn ghost sm more" onclick={() => (showAll = true)}>
+					{t.showAll(sorted.length)}
+				</button>
 			{/if}
 		{/if}
 	</div>
@@ -149,9 +151,9 @@
 			<input type="password" bind:value={repeat} autocomplete="new-password" required />
 		</label>
 		{#if pwError}<p class="err" role="alert">{pwError}</p>{/if}
-		<button class="btn ghost" type="submit" disabled={busy || !current || !next}
-			>{t.changePassword}</button
-		>
+		<button class="btn ghost" type="submit" disabled={busy || !current || !next}>
+			{t.changePassword}
+		</button>
 	</form>
 {/if}
 
