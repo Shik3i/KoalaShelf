@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "net.koalastuff.koalashelf"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "net.koalastuff.koalashelf"
