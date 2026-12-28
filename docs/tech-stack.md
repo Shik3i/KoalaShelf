@@ -15,9 +15,9 @@ Versions verified on 2026-10-12 (web extras and test tools on 2026-10-13) agains
 
 | Package | Version | Note |
 |---|---|---|
-| SvelteKit | 3.1 | SPA via `adapter-static`, config lives in the Vite plugin |
-| Svelte | 5.57 | runes, attachments |
-| Vite | 8.3 | Rolldown |
+| SvelteKit | 3.5+ | SPA via `adapter-static`, config lives in the Vite plugin |
+| Svelte | 5.61+ | runes, attachments |
+| Vite | 8.4+ | Rolldown |
 | TypeScript | **6.0** | TypeScript 7 (native compiler) is out, but SvelteKit 3, svelte-check and typescript-eslint support ≤ 6 so far (tried again 2026-10-16: `svelte-kit sync` and ESLint fail). Switch once they do; Dependabot skips TypeScript majors until then. |
 | Vitest | 5.0 | |
 | ESLint / Prettier | 10 / 3.9 | flat config, prettier-plugin-svelte |
@@ -40,7 +40,7 @@ Versions verified on 2026-10-12 (web extras and test tools on 2026-10-13) agains
 | Audiobookshelf | 2.37.1 | local test server in Docker (`dev/`) |
 | GitHub Actions | — | CI on every push and pull request: `pnpm audit`, types, lint, unit tests, build, the Docker image (starts, serves, security headers) and the full end-to-end suite in Edge against a fresh Audiobookshelf with generated sample books; actions pinned to commit hashes |
 | CodeQL | 4.39 | JavaScript/TypeScript and workflow analysis (security-extended) on every push, pull request and weekly |
-| Dependabot | — | security updates immediately; weekly grouped version updates for npm, Cargo, Docker, Compose and Actions, with a 3-day cooldown for fresh releases |
+| Dependabot | — | security updates immediately; weekly grouped version updates for npm, Gradle, Docker, Compose and Actions, with a 7-day cooldown for fresh releases |
 
 ### i18n
 

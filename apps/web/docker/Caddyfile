@@ -7,14 +7,29 @@
 }
 
 :8080 {
-	log
+	# Privacy-safe access logs: strip query strings (?token=), refresh tokens, and client IPs.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>client_ip delete
+				request>remote_port delete
+				request>headers>X-Refresh-Token delete
+				request>uri regexp `\?.*$` ""
+			}
+		}
+	}
 	encode zstd gzip
 
-	# Dynamic multi-server proxy so web clients can connect to external Audiobookshelf servers without CORS
+	# Dynamic multi-server proxy so web clients can connect to external Audiobookshelf servers without CORS.
+	# Strict sandbox CSP prevents any proxied response from executing scripts on KoalaShelf's origin.
 	@dynamic_abs path /_abs/*
 	handle @dynamic_abs {
 		reverse_proxy 127.0.0.1:8081 {
 			flush_interval -1
+			header_down Content-Security-Policy "default-src 'none'; sandbox; frame-ancestors 'none'"
+			header_down X-Content-Type-Options nosniff
 		}
 	}
 
@@ -44,6 +59,7 @@
 		reverse_proxy {$ABS_URL} {
 			header_up Host {upstream_hostport}
 			header_down Cache-Control "no-store"
+			header_down Content-Security-Policy "default-src 'none'; sandbox; frame-ancestors 'none'"
 			transport http {
 				versions 1.1
 			}
@@ -53,6 +69,7 @@
 		reverse_proxy {$ABS_URL} {
 			header_up Host {upstream_hostport}
 			header_down Cache-Control "no-store"
+			header_down Content-Security-Policy "default-src 'none'; sandbox; frame-ancestors 'none'"
 			transport http {
 				versions 1.1
 			}
@@ -65,24 +82,27 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		Cross-Origin-Opener-Policy same-origin
 		# No framing by other sites (clickjacking); a CSP <meta> tag cannot say this.
-		Content-Security-Policy "frame-ancestors 'none'"
+		?Content-Security-Policy "frame-ancestors 'none'"
 		X-Frame-Options DENY
 		-Server
 	}
 
 	@immutable path /_app/immutable/*
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
-	@sw path /service-worker.js /index.html /
-	header @sw Cache-Control "no-cache"
 	# Small unhashed files: a day fresh, then revalidated in the background.
-	@static path /theme.js /favicon.svg /icons/* /worklets/* /manifest.webmanifest /robots.txt
+	@static path /theme.js /favicon.svg /icons/* /worklets/* /manifest.webmanifest /robots.txt /mascot.png
 	header @static Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+	# App shell HTML and service worker must always revalidate so deploys never serve stale HTML
+	# on direct SPA routes like /library or /book/:id.
+	@no_cache not path /_app/immutable/* /theme.js /favicon.svg /icons/* /worklets/* /manifest.webmanifest /robots.txt /mascot.png /api/* /auth/* /logout /status /socket.io/* /hls/* /public/* /feed/* /_abs/* /login
+	header @no_cache Cache-Control "no-cache"
 
 	# Tells the app which Audiobookshelf server this proxy serves (prefilled in the sign-in form).
+	# ABS_PUBLIC_URL_JSON is safely JSON-encoded by entrypoint.sh.
 	handle /koalashelf.json {
 		header Content-Type application/json
 		header Cache-Control no-cache
-		respond `{"server":"{$ABS_PUBLIC_URL}"}` 200
+		respond `{"server":{$ABS_PUBLIC_URL_JSON:""}}` 200
 	}
 
 	# Everything else is the SPA.

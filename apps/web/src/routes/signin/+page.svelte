@@ -14,7 +14,8 @@
 		probeServer,
 		sameServer,
 		recentServers,
-		rememberServer
+		rememberServer,
+		unwrapServerUrl
 	} from '#lib/server-probe.ts';
 	import { i18n } from '#lib/i18n/index.svelte.ts';
 	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
@@ -59,7 +60,7 @@
 	$effect(() => {
 		if (session.ready && session.client && (!adding || signedIn)) {
 			const rawNext = page.url.searchParams.get('next') ?? '/';
-			const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+			const safeNext = rawNext.startsWith('/') && !/^\/[\\/]/.test(rawNext) ? rawNext : '/';
 			goto(safeNext, { replace: true });
 		}
 	});
@@ -70,7 +71,7 @@
 		if (!a) return;
 		if (a.tokens) return switchAccount(key);
 		username = a.user.username;
-		server = a.baseUrl || preset || location.origin;
+		server = unwrapServerUrl(a.baseUrl) || preset || location.origin;
 		passwordInput?.focus();
 	}
 
@@ -275,7 +276,13 @@
 				{busy ? t.connecting : adding ? t.addSubmit : t.submit}
 			</button>
 			{#if adding && session.client}
-				<button type="button" class="btn ghost" onclick={() => history.back()}>{t.cancel}</button>
+				<button
+					type="button"
+					class="btn ghost"
+					onclick={() => (history.length > 1 ? history.back() : goto('/settings'))}
+				>
+					{t.cancel}
+				</button>
 			{/if}
 		</form>
 		<p class="note muted">{t.privacy}</p>

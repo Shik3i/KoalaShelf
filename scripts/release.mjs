@@ -45,6 +45,8 @@ export function policyErrors(workflows, dockerfiles) {
 			errors.push(`${name}: only the release workflows may publish`);
 		if (name === 'codeql.yml' && /secrets\.|(contents|packages|id-token|attestations):\s*write/.test(source))
 			errors.push(`${name}: code scanning must stay read-only`);
+		if (name === 'codeql.yml' && /apps\/web\/docker/.test(source))
+			errors.push(`${name}: code scanning must not ignore apps/web/docker`);
 		if (/\$\{\{\s*github\.event\.(head_commit|pull_request|issue|comment)/.test(source))
 			errors.push(`${name}: untrusted event text must not be expanded in workflows`);
 	}
@@ -75,7 +77,9 @@ export function versionErrors(component, version, readFile = read) {
 export function releaseNotes(changelog, component, version) {
 	const title = `${component[0].toUpperCase()}${component.slice(1)} ${version}`;
 	const lines = changelog.split('\n');
-	const start = lines.findIndex((l) => l.startsWith(`## ${title}`));
+	const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const headingRe = new RegExp(`^## ${escaped}(?:$|\\s)`);
+	const start = lines.findIndex((l) => headingRe.test(l));
 	if (start < 0) throw new Error(`CHANGELOG.md has no section "## ${title}"`);
 	const end = lines.findIndex((l, i) => i > start && l.startsWith('## '));
 	const body = lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim();

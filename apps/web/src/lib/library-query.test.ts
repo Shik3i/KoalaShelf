@@ -13,11 +13,15 @@ describe('library query', () => {
 		expect(x.desc).toBe(false);
 	});
 
-	it('ignores unknown values', () => {
+	it('ignores unknown and prototype property values', () => {
 		const x = q('status=weird&length=forever&sort=nope');
 		expect(x.status).toBe('');
 		expect(x.length).toBe('');
 		expect(x.sort).toBe('title');
+
+		const proto = q('length=toString&sort=constructor');
+		expect(proto.length).toBe('');
+		expect(proto.sort).toBe('title');
 	});
 
 	it('orders a series by volume and never groups inside one', () => {
@@ -79,5 +83,11 @@ describe('parseDurationQuery', () => {
 		expect(res2.minSeconds).toBe(4 * 3600);
 		expect(res2.maxSeconds).toBe(8 * 3600);
 		expect(res2.cleanQuery).toBe('');
+
+		// Bare numeric ranges without a time unit stay part of the title query.
+		const res3 = parseDurationQuery('Folge 1-2');
+		expect(res3.minSeconds).toBeUndefined();
+		expect(res3.maxSeconds).toBeUndefined();
+		expect(res3.cleanQuery).toBe('Folge 1-2');
 	});
 });

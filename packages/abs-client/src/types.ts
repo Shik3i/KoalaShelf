@@ -413,4 +413,5 @@ export interface ListeningStats {
 	days: Record<string, number>;
 	dayOfWeek: Record<string, number>;
 	items: Record<string, { id: string; timeListening: number; mediaMetadata: BookMetadata }>;
+	recentSessions?: ListeningSession[];
 }

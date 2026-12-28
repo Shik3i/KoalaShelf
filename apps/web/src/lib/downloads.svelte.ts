@@ -97,11 +97,18 @@ class Downloads {
 	#controllers = new Map<string, AbortController>();
 	#urls = new Map<string, string[]>();
 	#ready: Promise<void> | null = null;
+	#flushing: Promise<void> | null = null;
 
 	constructor() {
 		if (typeof window === 'undefined') return;
 		addEventListener('online', () => void this.flush());
-		session.onSignOut(() => this.books.clear());
+		session.onSignOut(() => {
+			for (const ctrl of this.#controllers.values()) ctrl.abort();
+			this.#controllers.clear();
+			this.jobs.clear();
+			for (const id of [...this.#urls.keys()]) this.revoke(id);
+			this.books.clear();
+		});
 		session.onEnter(() => void this.init().then(() => this.#scope()));
 		session.onForget((userId) => this.forgetOwner(userId));
 	}
@@ -175,11 +182,13 @@ class Downloads {
 		const ctrl = new AbortController();
 		this.#controllers.set(id, ctrl);
 		this.jobs.set(id, { received: 0, total: 0, state: 'running' });
+		let title = '';
 		try {
 			// Keep downloads when the browser is low on space (best effort, may be ignored).
 			void navigator.storage.persist?.();
 			const api = session.api;
 			const item = await api.item(id, ctrl.signal);
+			title = item.media.metadata.title;
 			const tracks = tracksOf(item);
 			const total = tracks.reduce((s, t) => s + (t.metadata?.size ?? 0), 0);
 			this.jobs.set(id, { received: 0, total, state: 'running' });
@@ -216,17 +225,24 @@ class Downloads {
 					const res = await fetch(api.coverUrl(id, { width: 600, updatedAt: item.updatedAt }), {
 						signal: ctrl.signal
 					});
-					const w = await (
-						await dir.getFileHandle('cover.webp', { create: true })
-					).createWritable();
-					await w.write(await res.blob());
-					await w.close();
-					cover = true;
+					if (res.ok) {
+						const w = await (
+							await dir.getFileHandle('cover.webp', { create: true })
+						).createWritable();
+						await w.write(await res.blob());
+						await w.close();
+						cover = true;
+					}
 				} catch {
 					/* cover is optional */
 				}
 			}
 
+			if (ctrl.signal.aborted || session.user?.id !== me) {
+				await (await root()).removeEntry(id, { recursive: true }).catch(() => undefined);
+				this.jobs.delete(id);
+				return;
+			}
 			const book: DownloadedBook = {
 				id,
 				item,
@@ -245,9 +261,7 @@ class Downloads {
 			if ((e as Error).name === 'AbortError') this.jobs.delete(id);
 			else {
 				this.jobs.set(id, { received: 0, total: 0, state: 'failed' });
-				toasts.show(
-					i18n.m.toast.downloadFailed(this.books.get(id)?.item.media.metadata.title ?? '')
-				);
+				toasts.show(i18n.m.toast.downloadFailed(title));
 			}
 		} finally {
 			this.#controllers.delete(id);
@@ -344,22 +358,38 @@ class Downloads {
 		}
 	}
 
-	/** Uploads queued offline sessions; keeps the ones that fail for the next attempt. */
-	async flush() {
-		if (!session.client || !navigator.onLine) return;
-		const rest: LocalSession[] = [];
-		for (const s of this.queue()) {
-			try {
-				await session.api.syncLocalSession(s as unknown as Record<string, unknown>);
-			} catch {
-				rest.push(s);
+	/** Uploads queued offline sessions; serialized and merges concurrent additions safely. */
+	flush(): Promise<void> {
+		if (!session.client || !navigator.onLine) return Promise.resolve();
+		this.#flushing ??= (async () => {
+			const snapshot = this.queue();
+			if (!snapshot.length) return;
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local temporary set, not reactive state
+			const sent = new Set<string>();
+			for (const s of snapshot) {
+				if (!session.client) break;
+				try {
+					await session.api.syncLocalSession(s as unknown as Record<string, unknown>);
+					sent.add(s.id);
+				} catch {
+					/* keep for next attempt */
+				}
 			}
-		}
-		try {
-			localStorage.setItem(scoped(QUEUE_KEY), JSON.stringify(rest));
-		} catch {
-			/* ignore */
-		}
+			if (sent.size) {
+				const sentById = new Map(snapshot.map((x) => [x.id, x]));
+				const remaining = this.queue().filter(
+					(x) => !sent.has(x.id) || x.updatedAt > (sentById.get(x.id)?.updatedAt ?? 0)
+				);
+				try {
+					localStorage.setItem(scoped(QUEUE_KEY), JSON.stringify(remaining));
+				} catch {
+					/* ignore */
+				}
+			}
+		})().finally(() => {
+			this.#flushing = null;
+		});
+		return this.#flushing;
 	}
 }
 

@@ -5,16 +5,23 @@ export const CUSTOM_SHELVES = [
 	'continue-series',
 	'recently-added',
 	'recent-series',
-	'recommended',
+	'discover',
 	'listen-again'
 ] as const;
 
 export type CustomShelf = (typeof CUSTOM_SHELVES)[number];
 
+/** Canonical shelf id (older ABS versions used "recommended", 2.37+ uses "discover"). */
+export const canonicalShelfId = (id: string) => (id === 'recommended' ? 'discover' : id);
+
 /** Shelves in the listener's order; ones never ordered keep the default position at the end. */
 export function shelfOrder(): CustomShelf[] {
 	const known = new Set<string>(CUSTOM_SHELVES);
-	const chosen = prefs.shelfOrder.filter((id): id is CustomShelf => known.has(id));
+	const chosen: CustomShelf[] = [];
+	for (const raw of prefs.shelfOrder) {
+		const id = canonicalShelfId(raw);
+		if (known.has(id) && !chosen.includes(id as CustomShelf)) chosen.push(id as CustomShelf);
+	}
 	return [...chosen, ...CUSTOM_SHELVES.filter((id) => !chosen.includes(id))];
 }
 

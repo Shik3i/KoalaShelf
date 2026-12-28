@@ -74,8 +74,8 @@ export const de: Messages = {
 		audiobooksUsed: 'Hörbücher',
 		otherUsed: 'Sonstige Daten',
 		freeSpace: 'Freier Speicher',
-		cleanFinished: (n) => `${n} fertige ${n === 1 ? 'Titel' : 'Titel'} bereinigen`,
-		cleaned: (n) => `${n} fertige ${n === 1 ? 'Titel' : 'Titel'} vom Gerät gelöscht`,
+		cleanFinished: (n) => `${n} ${n === 1 ? 'fertigen Titel' : 'fertige Titel'} bereinigen`,
+		cleaned: (n) => `${n} ${n === 1 ? 'fertigen Titel' : 'fertige Titel'} vom Gerät gelöscht`,
 		unsupported: 'Dieser Browser kann keine Downloads speichern.',
 		offlineHint: 'Offline: Nur heruntergeladene Bücher lassen sich abspielen.'
 	},
@@ -223,7 +223,7 @@ export const de: Messages = {
 		listenAgain: 'Nochmal hören',
 		chapters: 'Kapitel',
 		chapterCount: (n) => `${n} Kapitel`,
-		bookmarks: 'Marken',
+		bookmarks: 'Lesezeichen',
 		moreByAuthor: 'Mehr vom Autor',
 		history: 'Verlauf',
 		noHistory: 'Noch keine Hörsitzungen für dieses Buch.',
@@ -232,7 +232,7 @@ export const de: Messages = {
 		saveFile: 'Audiodatei speichern',
 		saveStarted: 'Download gestartet',
 		inQueue: 'In der Warteschlange',
-		noBookmarks: 'Noch keine Marken. Setze eine beim Hören.',
+		noBookmarks: 'Noch keine Lesezeichen. Setze eins beim Hören.',
 		description: 'Beschreibung',
 		details: 'Details',
 		format: 'Format',
@@ -289,8 +289,8 @@ export const de: Messages = {
 		timerActive: (t) => `Sleep-Timer: ${t}`,
 		timerAtChapterEnd: 'Stoppt am Kapitelende',
 		chapters: 'Kapitel',
-		bookmarks: 'Marken',
-		addBookmark: 'Marke setzen',
+		bookmarks: 'Lesezeichen',
+		addBookmark: 'Lesezeichen setzen',
 		bookmarkTitle: 'Notiz',
 		bookmarkPlaceholder: 'Was passiert hier?',
 		save: 'Speichern',
@@ -380,7 +380,7 @@ export const de: Messages = {
 	},
 	series: {
 		title: 'Serien',
-		count: (n) => `${n} Serien`,
+		count: (n) => (n === 1 ? '1 Serie' : `${n} Serien`),
 		books: (n) => (n === 1 ? '1 Band' : `${n} Bände`),
 		empty: 'Keine Serien in dieser Bibliothek.',
 		flipHint:
@@ -641,10 +641,10 @@ export const de: Messages = {
 			n === 1
 				? '1 Buch zur Warteschlange hinzugefügt'
 				: `${n} Bücher zur Warteschlange hinzugefügt`,
-		hide: 'Aus „Serie fortsetzen“ entfernen',
+		hide: 'Aus „Weiter in der Serie“ entfernen',
 		finishAll: 'Serie als gehört markieren',
 		downloadAll: 'Serie herunterladen',
-		hidden: 'Aus „Serie fortsetzen“ entfernt',
+		hidden: 'Aus „Weiter in der Serie“ entfernt',
 		notFound: 'Serie nicht gefunden.'
 	},
 	playlists: {

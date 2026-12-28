@@ -46,7 +46,7 @@
 	);
 	const time = $derived.by(() => {
 		try {
-			return new Intl.DateTimeFormat(i18n.locale, {
+			return new Intl.DateTimeFormat(i18n.tag, {
 				hour: 'numeric',
 				minute: '2-digit'
 			}).format(safeStartedAt);
@@ -61,13 +61,18 @@
 
 <li class="session" class:with-book={withBook}>
 	{#if withBook}
-		<a class="cover" href="/book/{s.libraryItemId}" tabindex="-1" aria-hidden="true">
+		<a
+			class="cover"
+			href="/book/{encodeURIComponent(s.libraryItemId)}"
+			tabindex="-1"
+			aria-hidden="true"
+		>
 			<Cover title={s.displayTitle} author={s.displayAuthor} src={cover} sizes="56px" />
 		</a>
 	{/if}
 	<div class="body">
 		{#if withBook}
-			<a class="title" href="/book/{s.libraryItemId}">{s.displayTitle}</a>
+			<a class="title" href="/book/{encodeURIComponent(s.libraryItemId)}">{s.displayTitle}</a>
 			<span class="muted author">{s.displayAuthor}</span>
 		{/if}
 		<span class="meta muted tabular">

@@ -22,6 +22,7 @@
 	import { CUSTOM_SHELVES, moveShelf, setShelfVisible, shelfOrder } from '#lib/shelves.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { apiFetch } from '#lib/platform.ts';
+	import { unwrapServerUrl } from '#lib/server-probe.ts';
 	import { bytes, speed } from '#lib/format.ts';
 	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
@@ -54,6 +55,7 @@
 		'continue-series': home.continueSeries,
 		'recently-added': home.recentlyAdded,
 		'recent-series': home.recentSeries,
+		discover: home.discover,
 		recommended: home.discover,
 		'listen-again': home.listenAgain
 	});
@@ -102,8 +104,8 @@
 	$effect(() => {
 		const base = session.client?.baseUrl;
 		if (base === undefined) return;
-		// Signed in through the proxy: show the server's real address, not the app's.
-		if (base) serverUrl = base;
+		// Signed in through the proxy: show the server's real address, not the app's or /_abs/...
+		if (base) serverUrl = unwrapServerUrl(base);
 		else presetServer().then((p) => (serverUrl = p ?? location.origin));
 		apiFetch()
 			.then((f) => getServerStatus(base, f))
@@ -278,7 +280,9 @@
 					</div>
 					<span class="font-desc">{t.fontDescriptions[f]}</span>
 					<span class="font-sample" style:font-family={fontStyle(f)} aria-hidden="true">
-						Aa Bb Gg 123 · Hörgenuss ohne Grenzen
+						{i18n.locale === 'de'
+							? 'Aa Bb Gg 123 · Hörgenuss ohne Grenzen'
+							: 'Aa Bb Gg 123 · Listening without limits'}
 					</span>
 				</label>
 			{/each}

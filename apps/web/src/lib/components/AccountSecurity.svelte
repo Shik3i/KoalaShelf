@@ -10,24 +10,46 @@
 	/** Signed-in devices (with remote sign-out) and the password change. Not for guests. */
 	const t = $derived(i18n.m.security);
 	let devices = $state.raw<AuthSession[] | null>(null);
-	let guest = $state(false);
+	let guest = $state(true);
+	let loadFailed = $state(false);
 
-	function load() {
+	function load(activeKey: string | null) {
+		loadFailed = false;
 		session.api
 			.authSessions()
-			.then((d) => (devices = d))
-			.catch(() => (devices = []));
+			.then((d) => {
+				if (session.activeKey === activeKey) devices = d;
+			})
+			.catch(() => {
+				if (session.activeKey === activeKey) {
+					devices = [];
+					loadFailed = true;
+				}
+			});
 	}
 
 	$effect(() => {
+		const activeKey = session.activeKey;
 		if (!session.client) return;
+		let active = true;
+		devices = null;
+		guest = true;
 		session.api
 			.me()
 			.then((me) => {
+				if (!active) return;
 				guest = me.type === 'guest';
-				if (!guest) load();
+				if (!guest) load(activeKey);
 			})
-			.catch(() => load());
+			.catch(() => {
+				if (active) {
+					guest = false;
+					load(activeKey);
+				}
+			});
+		return () => {
+			active = false;
+		};
 	});
 
 	const ago = $derived((ms: number) => {
@@ -51,14 +73,22 @@
 	const shown = $derived(showAll ? sorted : sorted.slice(0, 5));
 
 	async function signOut(d: AuthSession) {
-		await session.api.signOutDevice(d.id);
-		devices = (devices ?? []).filter((x) => x.id !== d.id);
+		try {
+			await session.api.signOutDevice(d.id);
+			devices = (devices ?? []).filter((x) => x.id !== d.id);
+		} catch (err) {
+			toasts.show(err instanceof Error ? err.message : t.failed);
+		}
 	}
 
 	async function signOutOthers() {
-		for (const d of others) await session.api.signOutDevice(d.id);
-		toasts.show(t.othersSignedOut);
-		load();
+		try {
+			await Promise.all(others.map((d) => session.api.signOutDevice(d.id)));
+			toasts.show(t.othersSignedOut);
+			load(session.activeKey);
+		} catch (err) {
+			toasts.show(err instanceof Error ? err.message : t.failed);
+		}
 	}
 
 	let current = $state('');
@@ -80,7 +110,10 @@
 			current = next = repeat = '';
 			toasts.show(t.changed);
 		} catch (err) {
-			pwError = err instanceof AbsError && err.status < 500 ? t.wrong : t.failed;
+			pwError =
+				err instanceof AbsError && (err.status === 401 || err.status === 403 || err.status === 400)
+					? t.wrong
+					: t.failed;
 		} finally {
 			busy = false;
 		}
@@ -96,7 +129,9 @@
 			{/if}
 		</div>
 		<small class="muted">{t.devicesHint}</small>
-		{#if devices === null}
+		{#if loadFailed}
+			<p class="err" role="alert">{t.failed}</p>
+		{:else if devices === null}
 			<div class="skeleton" style="height: 120px; border-radius: 14px"></div>
 		{:else}
 			<ul class="devices">

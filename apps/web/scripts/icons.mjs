@@ -41,8 +41,4 @@ await Promise.all(
 			.toFile(toPath(new URL(name, out)))
 	)
 );
-// Source for the desktop icon set: pnpm --filter @koalashelf/desktop tauri icon src-tauri/app-icon.png
-await sharp(Buffer.from(any(1024)))
-	.png()
-	.toFile(toPath(new URL('../../desktop/src-tauri/app-icon.png', import.meta.url)));
 console.log('icons written');

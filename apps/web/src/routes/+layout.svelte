@@ -25,10 +25,10 @@
 
 	let { children }: LayoutProps = $props();
 
-	const isPublic = $derived(page.url.pathname.startsWith('/signin'));
+	const isPublic = $derived(page.url.pathname === '/signin');
 	let isMini = $state(typeof window !== 'undefined' && window.location.hash.includes('/mini'));
 
-	if (typeof window !== 'undefined' && (dev || isDesktop)) {
+	if (typeof window !== 'undefined' && dev) {
 		(window as unknown as { __ks_player?: typeof player }).__ks_player = player;
 	}
 
@@ -123,7 +123,12 @@
 			player.setVolume(prefs.volume ? 0 : 1);
 			return;
 		}
-		if (key === ' ' && !el.closest('button, a')) {
+		if (
+			key === ' ' &&
+			!el.closest(
+				'button, a, summary, [role="button"], [role="switch"], [role="tab"], [role="slider"]'
+			)
+		) {
 			e.preventDefault();
 			player.toggle();
 		} else if (key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -144,7 +149,9 @@
 	$effect(() => {
 		if (!session.ready) return;
 		if (!session.client && !isPublic)
-			goto(`/signin?next=${encodeURIComponent(page.url.pathname)}`, { replace: true });
+			goto(`/signin?next=${encodeURIComponent(page.url.pathname + page.url.search)}`, {
+				replace: true
+			});
 	});
 
 	// Smooth page changes via the View Transitions API (skipped when unsupported or reduced motion).

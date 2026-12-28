@@ -7,10 +7,14 @@ const SHELL = `shell-${version}`;
 const COVERS = 'covers-v1';
 const MAX_COVERS = 600;
 
-// Skip font subsets the UI languages never need (they still load on demand via unicode-range).
+// Precache only the default font pair (Gloock + Manrope Latin woff2); optional fonts
+// (OpenDyslexic, Literata, Fraunces, Atkinson, JetBrains Mono) load and work normally on demand.
 const SHELL_FILES = [...immutable, ...assets]
 	.map((f) => (f.path.startsWith('/') ? f.path : `/${f.path}`))
-	.filter((p) => !/(cyrillic|greek|vietnamese)[^/]*\.woff2?$/.test(p))
+	.filter((p) => {
+		if (!/\.(woff2?)$/.test(p)) return true;
+		return /\/(gloock|manrope)-latin(-wght)?-(400-normal|wght-normal).*\.woff2$/.test(p);
+	})
 	.concat(['/']);
 
 self.addEventListener('install', (event) => {
@@ -78,7 +82,12 @@ self.addEventListener('fetch', (event) => {
 	if (isCover(url)) return event.respondWith(cover(request));
 	if (url.origin !== location.origin) return;
 	if (request.mode === 'navigate') return event.respondWith(navigate(request));
-	if (/^\/(_abs|api|auth|hls|socket\.io|status)\b/.test(url.pathname)) return;
+	if (
+		/^\/(_abs|api|auth|hls|socket\.io|status|public|feed|login|logout|koalashelf\.json)\b/.test(
+			url.pathname
+		)
+	)
+		return;
 
 	if (SHELL_FILES.includes(url.pathname)) {
 		event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));

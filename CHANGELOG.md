@@ -1,5 +1,24 @@
 # Changelog
 
+## Web 1.2.0
+
+- **Dynamic Proxy & Caddy Security Hardening**:
+  - Blocked IP-literal SSRF bypasses (`127.0.0.1`, `169.254.169.254`, hex IPv4-mapped IPv6 `::ffff:7f00:1`, NAT64, 6to4, Teredo, deprecated IPv4-compatible ranges) before opening upstream connections in `apps/web/docker/proxy.mjs`.
+  - Normalized and re-validated request paths against `ALLOWED_PATH` to prevent `/api/../` traversal bypasses, added blocked-port checks, per-client rate limiting, 10 MB request body caps, WebSocket close cleanup, and optional `ABS_ENABLE_DYNAMIC_PROXY=false`.
+  - Enforced `Content-Security-Policy: default-src 'none'; sandbox; frame-ancestors 'none'` on proxied `/_abs/*` and API responses and neutralized active HTML/SVG responses from external servers.
+  - Filtered Caddy access logs to strip query strings (`?token=`), `X-Refresh-Token`, and client IP fields; added `Cache-Control: no-cache` on SPA fallback routes (`/library`, `/book/:id`, etc.); safely JSON-encoded `ABS_PUBLIC_URL`; supervised `proxy.mjs` in `entrypoint.sh` and extended the container `HEALTHCHECK`.
+  - Re-enabled CodeQL scanning on `apps/web/docker/**` (enforced by `scripts/release.mjs policy`) and added `postcss-selector-parser >=7.1.8` override.
+- **Correctness & Data Integrity**:
+  - Fixed `finishEarlier()` on book detail pages so a missing series index never calls `slice(0, -1)`.
+  - Fixed offline playback session double-counting (`#syncLocal` now queues per-segment deltas with unique IDs) and serialized `downloads.flush()` to prevent overwrite races.
+  - Mapped Audiobookshelf 2.37+ `discover` personalized shelf alongside legacy `recommended`, restoring the Discovery shelf on the home page.
+  - Fixed `downloads/+page.svelte` cover blob URL revoke loop, aborted active downloads on sign-out, verified `res.ok` before saving offline covers, preserved query strings (`?t=`) across sign-in redirects, fixed prototype lookups in `library-query.ts`, and required a time unit for bare duration ranges (`Folge 1-2`).
+- **Client, Player, Privacy & Performance**:
+  - Hardened `@koalashelf/abs-client`: URL-encoded all path parameters, added `cache: 'no-store'` to auth/download calls, differentiated transient refresh failures from revoked sessions to avoid false logouts, prevented concurrent 401 double refreshes, added `limit: 0` to `collections()`, and safely handled empty/204 responses.
+  - Fixed HLS stale-attach/teardown, offline book speed/bookmarks, `soundProfile` overwrite when toggling `voiceBoost`, active vinyl crackle node cleanup, local `YYYY-MM-DD` date parsing in stats/history, stricter `backup.ts`/`prefs.svelte.ts` validation, and cleared per-book/cover caches when forgetting the last account.
+  - Trimmed service-worker font precache from ~887 kB (all 7 families) down to only the default Gloock + Manrope Latin `.woff2` pair, deduplicated `presetServer()` fetches, fixed sidebar dropdown stacking context (`AppNav.svelte`), undefined CSS variables (`--c-amber`, `--dur-fast`, `--rad-pill`, `.btn.outline`), and German/English i18n fixes (`Lesezeichen`, `Weiter in der Serie`, `+N Kapitel`, `1 fertigen Titel`).
+  - Enabled prod-Docker E2E coverage for mobile player fit and the AudioWorklet silence detector under CSP; refreshed outdated docs and `apps/web/scripts/icons.mjs`.
+
 ## Web 1.1.4
 
 - **Overview & Book Detail Vinyl Spin Fix**: Scoped `:global(.spinning)` in `CrateDiggerModal.svelte` and moved `.spinning` strictly onto `.disc.spinning` in `BookTile.svelte` so only the vinyl record spins while book covers and sleeves remain stationary.

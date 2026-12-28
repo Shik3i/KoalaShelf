@@ -136,28 +136,6 @@ test.describe('player extras', () => {
 		);
 	});
 
-	test('silence detector reports pauses and sound', async ({ page }) => {
-		await page.goto('/');
-		const events = await page.evaluate(async () => {
-			const ctx = new AudioContext();
-			await ctx.audioWorklet.addModule('/worklets/silence.js');
-			const node = new AudioWorkletNode(ctx, 'ks-silence');
-			const seen: boolean[] = [];
-			node.port.onmessage = (e) => seen.push(e.data);
-			const osc = ctx.createOscillator();
-			const gate = ctx.createGain();
-			osc.connect(gate).connect(node).connect(ctx.destination);
-			gate.gain.setValueAtTime(1, ctx.currentTime);
-			gate.gain.setValueAtTime(0, ctx.currentTime + 0.3);
-			gate.gain.setValueAtTime(1, ctx.currentTime + 1.2);
-			osc.start();
-			await new Promise((r) => setTimeout(r, 1600));
-			await ctx.close();
-			return seen;
-		});
-		expect(events).toEqual([true, false]);
-	});
-
 	test('jump back after a long jump; go to a typed time', async ({ page }) => {
 		const dialog = await openPlayer(page);
 		await playerCall(page, 'seek', 20);
@@ -233,4 +211,26 @@ test.describe('player extras', () => {
 		).toHaveAttribute('aria-checked', 'true');
 		await expect(page.getByLabel('From')).toBeVisible();
 	});
+});
+
+test('silence detector worklet runs under CSP and reports pauses and sound', async ({ page }) => {
+	await page.goto('/');
+	const events = await page.evaluate(async () => {
+		const ctx = new AudioContext();
+		await ctx.audioWorklet.addModule('/worklets/silence.js');
+		const node = new AudioWorkletNode(ctx, 'ks-silence');
+		const seen: boolean[] = [];
+		node.port.onmessage = (e) => seen.push(e.data);
+		const osc = ctx.createOscillator();
+		const gate = ctx.createGain();
+		osc.connect(gate).connect(node).connect(ctx.destination);
+		gate.gain.setValueAtTime(1, ctx.currentTime);
+		gate.gain.setValueAtTime(0, ctx.currentTime + 0.3);
+		gate.gain.setValueAtTime(1, ctx.currentTime + 1.2);
+		osc.start();
+		await new Promise((r) => setTimeout(r, 1600));
+		await ctx.close();
+		return seen;
+	});
+	expect(events).toEqual([true, false]);
 });

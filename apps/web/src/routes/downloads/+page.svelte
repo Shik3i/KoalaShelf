@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { byId, unique } from '#lib/unique.ts';
 	import { downloads, supported, type DownloadedBook } from '#lib/downloads.svelte.ts';
 	import { player } from '#lib/player/player.svelte.ts';
@@ -34,12 +35,17 @@
 		cleaning = true;
 		haptic.tick();
 		const toRemove = [...finishedDownloads];
-		for (const b of toRemove) {
-			await downloads.remove(b.id);
+		try {
+			for (const b of toRemove) {
+				await downloads.remove(b.id);
+			}
+			haptic.success();
+			toasts.show(t.cleaned(toRemove.length));
+		} catch (e) {
+			toasts.show(e instanceof Error ? e.message : i18n.m.common.brokenText);
+		} finally {
+			cleaning = false;
 		}
-		haptic.success();
-		toasts.show(t.cleaned(toRemove.length));
-		cleaning = false;
 	}
 
 	// Recompute storage use whenever the set of downloads changes.
@@ -48,18 +54,32 @@
 		downloads.usage().then((u) => (usage = u));
 	});
 
-	// Local cover blobs (work offline); revoked when leaving the page.
+	// Local cover blobs (work offline); only revoked when leaving the page or removing a book.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- non-reactive blob URL registry
+	const coverUrls = new Map<string, string>();
 	$effect(() => {
-		const urls: string[] = [];
+		const activeIds = new Set(list.map((b) => b.id));
+		for (const [id, url] of coverUrls) {
+			if (!activeIds.has(id)) {
+				URL.revokeObjectURL(url);
+				coverUrls.delete(id);
+			}
+		}
 		for (const b of list) {
-			if (covers[b.id] || !b.cover) continue;
-			downloads.coverUrl(b.id).then((u) => {
+			if (!b.cover || coverUrls.has(b.id) || untrack(() => covers[b.id])) continue;
+			const id = b.id;
+			downloads.coverUrl(id).then((u) => {
 				if (!u) return;
-				urls.push(u);
-				covers = { ...covers, [b.id]: u };
+				coverUrls.set(id, u);
+				covers = { ...covers, [id]: u };
 			});
 		}
-		return () => urls.forEach((u) => URL.revokeObjectURL(u));
+	});
+	$effect(() => {
+		return () => {
+			for (const url of coverUrls.values()) URL.revokeObjectURL(url);
+			coverUrls.clear();
+		};
 	});
 
 	const src = (b: DownloadedBook) => (covers[b.id] ? () => covers[b.id] : null);

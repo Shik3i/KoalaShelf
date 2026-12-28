@@ -54,7 +54,7 @@
 			} catch {
 				/* aborted or failed: keep the previous result */
 			} finally {
-				busy = false;
+				if (!ctrl.signal.aborted) busy = false;
 			}
 		}, 250);
 		return () => {
@@ -144,12 +144,12 @@
 	{#if result.chapters?.length}
 		<h2 class="label">{t.chapters}</h2>
 		<div class="chapter-results">
-			{#each result.chapters as c (c.bookId + '-' + c.chapter.id)}
+			{#each result.chapters as c, idx (`${c.bookId}-${c.chapter.id ?? idx}-${idx}`)}
 				<button
 					class="chapter-item"
 					onclick={() => {
 						haptic.tick();
-						void player.play(c.bookId).then(() => player.seek(c.chapter.start));
+						void player.play(c.bookId, c.chapter.start);
 					}}
 				>
 					<div class="c">
@@ -193,8 +193,8 @@
 	{#if result.series.length}
 		<h2 class="label">{t.series}</h2>
 		<div class="chips">
-			{#each result.series as s (s.series.id)}
-				<a class="chip" href="/series/{s.series.id}">
+			{#each unique(result.series, (s) => s.series.id) as s (s.series.id)}
+				<a class="chip" href="/series/{encodeURIComponent(s.series.id)}">
 					<Highlight text={s.series.name} {query} />
 					<span class="n">{s.books.length}</span>
 				</a>

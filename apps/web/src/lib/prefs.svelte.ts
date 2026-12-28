@@ -161,29 +161,90 @@ export const DEFAULTS: Prefs = {
 	sidebarCollapsed: false
 };
 
-/** Only known keys with a plausible type survive (older versions, hand edits, imports). */
+/** Only known keys with a plausible type and range survive (older versions, hand edits, imports). */
 export function sanitize(saved: Record<string, unknown>): Prefs {
-	const valid = (k: string, v: unknown, fallback: unknown) =>
-		k === 'defaultRate'
-			? v === 'last' || (typeof v === 'number' && v > 0)
-			: k === 'soundProfile'
-				? v === 'off' || v === 'voice' || v === 'night' || v === 'commute' || v === 'warmth'
-				: k === 'font'
-					? (FONTS as readonly unknown[]).includes(v)
-					: k === 'sleepFadeDuration'
-						? v === 10 || v === 30 || v === 60
-						: k === 'sidebarWidth'
-							? typeof v === 'number' && Number.isFinite(v) && v >= 160 && v <= 450
-							: k === 'sidebarCollapsed'
-								? typeof v === 'boolean'
-								: k === 'navCollapsed'
-									? typeof v === 'object' && v !== null
-									: k === 'navHidden'
-										? Array.isArray(v) && v.every((x) => typeof x === 'string')
-										: Array.isArray(fallback)
-											? Array.isArray(v)
-											: typeof v === typeof fallback &&
-												(typeof v !== 'number' || Number.isFinite(v));
+	const inRange = (v: unknown, min: number, max: number) =>
+		typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+	const isHex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+	const valid = (k: string, v: unknown, fallback: unknown) => {
+		switch (k) {
+			case 'defaultRate':
+				return v === 'last' || inRange(v, 0.5, 3.5);
+			case 'accent':
+				return (
+					typeof v === 'string' &&
+					['vinyl', 'ocean', 'teal', 'forest', 'indigo', 'plum', 'custom'].includes(v)
+				);
+			case 'customAccent':
+				return isHex(v);
+			case 'textSize':
+				return typeof v === 'string' && Object.hasOwn(TEXT_SIZES, v);
+			case 'motion':
+				return v === 'system' || v === 'reduce' || v === 'full';
+			case 'coverSize':
+				return v === 'sm' || v === 'md' || v === 'lg';
+			case 'progressScope':
+				return v === 'book' || v === 'chapter';
+			case 'mediaKeys':
+				return v === 'chapter' || v === 'skip';
+			case 'startPage':
+				return v === 'home' || v === 'library';
+			case 'autoSleepKind':
+				return v === 'minutes' || v === 'chapter' || v === 'smart';
+			case 'sleepRewind':
+				return v === 0 || v === 15 || v === 30;
+			case 'skipBack':
+			case 'skipForward':
+				return (SKIP_STEPS as readonly unknown[]).includes(v);
+			case 'volume':
+				return inRange(v, 0, 1);
+			case 'boost':
+				return inRange(v, 1, 2);
+			case 'vinylCrackleVolume':
+				return inRange(v, 0.01, 0.15);
+			case 'sleepMin':
+			case 'sleepMax':
+			case 'autoSleepMinutes':
+				return inRange(v, 5, 180);
+			case 'autoSleepFrom':
+			case 'autoSleepTo':
+				return inRange(v, 0, 1439);
+			case 'dailyGoal':
+				return inRange(v, 0, 1440);
+			case 'soundProfile':
+				return v === 'off' || v === 'voice' || v === 'night' || v === 'commute' || v === 'warmth';
+			case 'font':
+				return (FONTS as readonly unknown[]).includes(v);
+			case 'sleepFadeDuration':
+				return v === 10 || v === 30 || v === 60;
+			case 'sidebarWidth':
+				return inRange(v, 160, 450);
+			case 'sidebarCollapsed':
+				return typeof v === 'boolean';
+			case 'navCollapsed':
+				return typeof v === 'object' && v !== null && !Array.isArray(v);
+			case 'navHidden':
+			case 'hiddenShelves':
+			case 'shelfOrder':
+				return Array.isArray(v) && v.every((x) => typeof x === 'string');
+			case 'savedViews':
+				return (
+					Array.isArray(v) &&
+					v.every(
+						(x) =>
+							typeof x === 'object' &&
+							x !== null &&
+							typeof (x as { id?: unknown }).id === 'string' &&
+							typeof (x as { name?: unknown }).name === 'string' &&
+							typeof (x as { query?: unknown }).query === 'string'
+					)
+				);
+			default:
+				return Array.isArray(fallback)
+					? Array.isArray(v)
+					: typeof v === typeof fallback && (typeof v !== 'number' || Number.isFinite(v));
+		}
+	};
 	return Object.fromEntries(
 		Object.entries(DEFAULTS).map(([k, v]) => [k, valid(k, saved[k], v) ? saved[k] : v])
 	) as unknown as Prefs;
@@ -228,16 +289,20 @@ const BOOK_RATES = 'ks.bookRates';
 /** Speed remembered per book (e.g. a fast narrator), falls back to the global default. */
 export function bookRate(itemId: string): number | null {
 	try {
-		const v: unknown = JSON.parse(localStorage.getItem(BOOK_RATES) ?? '{}')[itemId];
-		return typeof v === 'number' && Number.isFinite(v) ? v : null;
+		const all = JSON.parse(localStorage.getItem(BOOK_RATES) ?? '{}') as Record<string, unknown>;
+		if (!Object.hasOwn(all, itemId)) return null;
+		const v = all[itemId];
+		return typeof v === 'number' && Number.isFinite(v) && v >= 0.5 && v <= 3.5 ? v : null;
 	} catch {
 		return null;
 	}
 }
 
 export function setBookRate(itemId: string, rate: number) {
+	if (itemId === '__proto__' || itemId === 'constructor' || itemId === 'prototype') return;
+	if (!Number.isFinite(rate) || rate < 0.5 || rate > 3.5) return;
 	try {
-		const all = JSON.parse(localStorage.getItem(BOOK_RATES) ?? '{}');
+		const all = JSON.parse(localStorage.getItem(BOOK_RATES) ?? '{}') as Record<string, unknown>;
 		all[itemId] = rate;
 		localStorage.setItem(BOOK_RATES, JSON.stringify(all));
 	} catch {

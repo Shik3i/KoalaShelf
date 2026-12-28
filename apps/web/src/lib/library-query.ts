@@ -40,9 +40,9 @@ export function parseDurationQuery(raw: string): DurationFilter {
 	let minHours: number | undefined;
 	let maxHours: number | undefined;
 
-	// Range: "4-8h", "4 bis 8 stunden", "4 to 8 hours"
+	// Range: "4-8h", "4 bis 8 stunden", "4 to 8 hours" (unit required so "Folge 1-2" is not treated as duration)
 	const rangeMatch = text.match(
-		/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:-|–|bis|to)\s*(\d+(?:[.,]\d+)?)\s*(?:h|std|stunden|hours|hrs)?(?:\s|$)/i
+		/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:-|–|bis|to)\s*(\d+(?:[.,]\d+)?)\s*(?:h|std|stunden|hours|hrs)(?:\s|$)/i
 	);
 	if (rangeMatch) {
 		minHours = parseFloat(rangeMatch[1].replace(',', '.'));
@@ -50,7 +50,7 @@ export function parseDurationQuery(raw: string): DurationFilter {
 		text = text.replace(rangeMatch[0], ' ').trim();
 	}
 
-	// Under / less than: "<8h", "< 8", "unter 8 stunden", "unter 4", "nur unter 8h", "under 8 hours"
+	// Under / less than: "<8h", "unter 8 stunden", "nur unter 8h", "under 8 hours"
 	const underMatch = text.match(
 		/(?:^|\s)(?:(?:nur|only)\s+)?(?:<|unter|under|weniger\s+als|less\s+than)\s*(\d+(?:[.,]\d+)?)\s*(?:h|std|stunden|hours|hrs)?(?:\s|$)/i
 	);
@@ -59,7 +59,7 @@ export function parseDurationQuery(raw: string): DurationFilter {
 		text = text.replace(underMatch[0], ' ').trim();
 	}
 
-	// Over / more than: ">12h", "> 10", "über 10 stunden", "mehr als 8 stunden", "over 10 hours"
+	// Over / more than: ">12h", "über 10 stunden", "mehr als 8 stunden", "over 10 hours"
 	const overMatch = text.match(
 		/(?:^|\s)(?:(?:nur|only)\s+)?(?:>|über|ueber|over|mehr\s+als|more\s+than)\s*(\d+(?:[.,]\d+)?)\s*(?:h|std|stunden|hours|hrs)?(?:\s|$)/i
 	);
@@ -135,14 +135,17 @@ export function parseQuery(p: Pick<URLSearchParams, 'get' | 'getAll' | 'has'>): 
 	for (const k of MULTI) values[k] = p.getAll(k).filter(Boolean);
 	for (const k of SINGLE) values[k] = p.get(k) ?? '';
 	const sortParam = p.get('sort') ?? '';
-	const sort: SortId =
-		sortParam in SORTS ? (sortParam as SortId) : values.series ? 'sequence' : 'title';
+	const sort: SortId = Object.hasOwn(SORTS, sortParam)
+		? (sortParam as SortId)
+		: values.series
+			? 'sequence'
+			: 'title';
 	const status = (p.get('status') ?? '') as Status;
 	const length = (p.get('length') ?? '') as Length | '';
 	return {
 		status: ['in-progress', 'not-started', 'finished'].includes(status) ? status : '',
 		values,
-		length: length in LENGTHS ? length : '',
+		length: Object.hasOwn(LENGTHS, length) ? length : '',
 		q: (p.get('q') ?? '').trim(),
 		sort,
 		desc: p.has('desc') ? p.get('desc') === '1' : sort === 'sequence' ? false : SORTS[sort].desc,

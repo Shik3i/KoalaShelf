@@ -3,7 +3,7 @@
 **Datum:** 25. Oktober 2026  
 **Systemarchitekt & Senior QA:** Antigravity Engineering  
 **Geprüfte Repositories & Plattformen:**
-- **Web:** `apps/web` (SvelteKit 2, Tailwind, Web Audio API)
+- **Web:** `apps/web` (SvelteKit 3, Svelte 5, Design Tokens, Web Audio API)
 - **Desktop:** `apps/desktop` (Electron, hardened sandboxed shell, safeStorage Keychain)
 - **Android:** `apps/android` (Native Kotlin, Jetpack Compose, Media3/ExoPlayer, Room, Koin, Ktor)
 

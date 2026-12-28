@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { byId, unique } from '#lib/unique.ts';
 	import {
 		encodeFilter,
@@ -47,10 +48,19 @@
 	let localCover = $state<string | null>(null);
 	$effect(() => {
 		const id = item?.id;
+		localCover = null;
 		if (!data.offline || !id) return;
+		let cancelled = false;
 		let url: string | null = null;
-		downloads.coverUrl(id).then((u) => (localCover = url = u));
+		downloads.coverUrl(id).then((u) => {
+			if (cancelled) {
+				if (u) URL.revokeObjectURL(u);
+				return;
+			}
+			localCover = url = u;
+		});
 		return () => {
+			cancelled = true;
 			if (url) URL.revokeObjectURL(url);
 		};
 	});
@@ -59,7 +69,10 @@
 	);
 	const meta = $derived(item?.media.metadata);
 	const p = $derived(item ? progress.get(item.id) : undefined);
-	const effectiveProgress = $derived(p ?? item?.userMediaProgress);
+	let resetItemId = $state<string | null>(null);
+	const effectiveProgress = $derived(
+		p ?? (item && resetItemId === item.id ? undefined : item?.userMediaProgress)
+	);
 	const isFinished = $derived(effectiveProgress?.isFinished ?? false);
 	const isCurrent = $derived(!!item && player.item?.id === item.id && !isFinished);
 	const position = $derived(isCurrent ? player.currentTime : (effectiveProgress?.currentTime ?? 0));
@@ -67,7 +80,9 @@
 		item ? (isFinished ? 1 : isCurrent ? player.progress : (effectiveProgress?.progress ?? 0)) : 0
 	);
 	const marks = $derived(
-		item ? item.media.chapters.slice(1).map((c) => c.start / item.media.duration) : []
+		item && item.media.duration > 0
+			? item.media.chapters.slice(1).map((c) => c.start / item.media.duration)
+			: []
 	);
 
 	type Tab = 'chapters' | 'bookmarks' | 'history' | 'files' | 'more';
@@ -92,12 +107,19 @@
 	$effect(() => {
 		const it = item;
 		if (!it) return;
-		if (it.userMediaProgress) progress.merge(it.userMediaProgress);
-		void progress.load();
+		let active = true;
+		untrack(() => {
+			if (it.userMediaProgress && resetItemId !== it.id) progress.merge(it.userMediaProgress);
+			void progress.load().catch(() => undefined);
+		});
 		session.api
 			.bookmarks(it.id)
-			.then((b) => (ownBookmarks = b.sort((a, c) => a.time - c.time)))
-			.catch(() => (ownBookmarks = []));
+			.then((b) => {
+				if (active) ownBookmarks = b.sort((a, c) => a.time - c.time);
+			})
+			.catch(() => {
+				if (active) ownBookmarks = [];
+			});
 		const author = it.media.metadata.authors[0];
 		more = [];
 		if (author && session.libraryId)
@@ -107,8 +129,13 @@
 					limit: 13,
 					sort: 'media.metadata.title'
 				})
-				.then((r) => (more = r.results.filter((x) => x.id !== it.id).slice(0, 12)))
+				.then((r) => {
+					if (active) more = r.results.filter((x) => x.id !== it.id).slice(0, 12);
+				})
 				.catch(() => undefined);
+		return () => {
+			active = false;
+		};
 	});
 
 	/** This book's listening sessions, loaded when the tab is opened. */
@@ -116,11 +143,25 @@
 	$effect(() => {
 		const id = item?.id;
 		if (tab !== 'history' || !id) return;
+		let active = true;
 		history = null;
 		session.api
 			.itemListeningSessions(id, 0, 30)
-			.then((r) => (history = r.sessions.filter(meaningful)))
-			.catch(() => (history = []));
+			.then((r) => {
+				if (active) history = r.sessions.filter(meaningful);
+			})
+			.catch(() => {
+				if (active) history = [];
+			});
+		return () => {
+			active = false;
+		};
+	});
+
+	// Keep the selected tab valid when switching to an offline book or one without "more".
+	$effect(() => {
+		if (tab === 'history' && data.offline) tab = 'chapters';
+		if (tab === 'more' && !more.length) tab = 'chapters';
 	});
 
 	let picker = $state<'playlist' | 'collection' | null>(null);
@@ -129,51 +170,68 @@
 	/** Forget the progress (as if never started); undo writes the old state back. */
 	async function resetProgress() {
 		if (!item || !p) return;
+		const itemId = item.id;
 		const progressId = p.id;
+		const wasCurrent = isCurrent;
 		const before = { ...p };
 		const beforeUpdate = {
 			currentTime: p.currentTime,
 			progress: p.progress,
 			isFinished: p.isFinished
 		};
-		if (isCurrent) player.pause();
-		if (item.userMediaProgress) item.userMediaProgress = undefined;
-		progress.remove(item.id);
-		await session.api.removeProgress(progressId);
-		if (isCurrent) player.seek(0);
-		await progress.load(true);
-		toasts.show(t.progressReset, {
-			label: i18n.m.toast.undo,
-			run: () => {
-				if (item) item.userMediaProgress = before;
-				void session.api
-					.updateProgress(item.id, beforeUpdate)
-					.then(() => progress.load(true))
-					.then(() => isCurrent && player.seek(before.currentTime));
-			}
-		});
+		if (wasCurrent) player.pause();
+		resetItemId = itemId;
+		progress.remove(itemId);
+		try {
+			await session.api.removeProgress(progressId);
+			if (wasCurrent) player.seek(0);
+			await progress.load(true);
+			toasts.show(t.progressReset, {
+				label: i18n.m.toast.undo,
+				run: () => {
+					resetItemId = null;
+					void session.api
+						.updateProgress(itemId, beforeUpdate)
+						.then(() => progress.load(true))
+						.then(() => {
+							if (wasCurrent && player.item?.id === itemId) player.seek(before.currentTime);
+						})
+						.catch(() => toasts.show(i18n.m.common.brokenText));
+				}
+			});
+		} catch (e) {
+			resetItemId = null;
+			progress.set(before);
+			toasts.show(e instanceof Error ? e.message : i18n.m.common.brokenText);
+		}
 	}
 
 	/** Starting a series in the middle: the volumes before this one count as heard. */
 	async function finishEarlier() {
 		const s = meta?.series[0];
 		if (!item || !s) return;
-		const { results } = await session.api.libraryItems(item.libraryId, {
-			filter: encodeFilter('series', s.id),
-			sort: 'sequence',
-			limit: 0
-		});
-		const before = results.slice(
-			0,
-			results.findIndex((r) => r.id === item.id)
-		);
-		const open = before.filter((r) => !progress.get(r.id)?.isFinished);
-		if (open.length)
-			await session.api.updateProgressMany(
-				open.map((r) => ({ libraryItemId: r.id, isFinished: true }))
-			);
-		await progress.load(true);
-		toasts.show(i18n.m.select.finished(open.length));
+		try {
+			const { results } = await session.api.libraryItems(item.libraryId, {
+				filter: encodeFilter('series', s.id),
+				sort: 'sequence',
+				limit: 0
+			});
+			const idx = results.findIndex((r) => r.id === item.id);
+			if (idx <= 0) {
+				toasts.show(i18n.m.select.finished(0));
+				return;
+			}
+			const before = results.slice(0, idx);
+			const open = before.filter((r) => !progress.get(r.id)?.isFinished);
+			if (open.length)
+				await session.api.updateProgressMany(
+					open.map((r) => ({ libraryItemId: r.id, isFinished: true }))
+				);
+			await progress.load(true);
+			toasts.show(i18n.m.select.finished(open.length));
+		} catch (e) {
+			toasts.show(e instanceof Error ? e.message : i18n.m.common.brokenText);
+		}
 	}
 
 	const sequence = $derived(Number.parseFloat(meta?.series[0]?.sequence ?? ''));
@@ -219,29 +277,36 @@
 
 	async function toggleFinished() {
 		if (!item) return;
-		const done = !p?.isFinished;
-		const cur = progress.get(item.id);
-		if (cur) {
-			cur.isFinished = done;
-			if (!done) {
-				cur.currentTime = 0;
-				cur.progress = 0;
-			}
-		}
-		if (item.userMediaProgress) {
-			item.userMediaProgress.isFinished = done;
-			if (!done) {
-				item.userMediaProgress.currentTime = 0;
-				item.userMediaProgress.progress = 0;
-			}
-		}
-		await session.api.updateProgress(item.id, {
+		const itemId = item.id;
+		const done = !effectiveProgress?.isFinished;
+		const prev = progress.get(itemId);
+		const optimistic = {
+			id: prev?.id ?? itemId,
+			libraryItemId: itemId,
+			episodeId: null,
+			duration: item.media.duration,
+			progress: done ? 1 : 0,
+			currentTime: done ? (prev?.currentTime ?? 0) : 0,
 			isFinished: done,
-			...(done ? {} : { currentTime: 0, progress: 0 })
-		});
-		toasts.show(done ? i18n.m.toast.finished : i18n.m.toast.unfinished);
-		await progress.load(true);
-		if (done) progress.celebrate(item.id);
+			hideFromContinueListening: prev?.hideFromContinueListening ?? false,
+			lastUpdate: Date.now(),
+			startedAt: prev?.startedAt ?? Date.now(),
+			finishedAt: done ? Date.now() : null
+		};
+		progress.set(optimistic);
+		try {
+			await session.api.updateProgress(itemId, {
+				isFinished: done,
+				...(done ? {} : { currentTime: 0, progress: 0 })
+			});
+			toasts.show(done ? i18n.m.toast.finished : i18n.m.toast.unfinished);
+			await progress.load(true);
+			if (done) progress.celebrate(itemId);
+		} catch (e) {
+			if (prev) progress.set(prev);
+			else progress.remove(itemId);
+			toasts.show(e instanceof Error ? e.message : i18n.m.common.brokenText);
+		}
 	}
 
 	const formats = $derived(
@@ -304,14 +369,16 @@
 
 			<div class="info">
 				{#if meta.series[0]}
-					<a class="label series" href="/series/{meta.series[0].id}">
+					<a class="label series" href="/series/{encodeURIComponent(meta.series[0].id)}">
 						{t.seriesBook(meta.series[0].name, meta.series[0].sequence)}
 					</a>
 				{/if}
 				<h1>{v.title}</h1>
 				{#if meta.subtitle}<p class="subtitle">{meta.subtitle}</p>{/if}
 				<p class="people">
-					{#each unique(meta.authors, byId) as a, i (a.id)}{i ? ', ' : ''}<a href="/author/{a.id}">
+					{#each unique(meta.authors, byId) as a, i (a.id)}{i ? ', ' : ''}<a
+							href="/author/{encodeURIComponent(a.id)}"
+						>
 							{a.name}
 						</a>{/each}
 				</p>

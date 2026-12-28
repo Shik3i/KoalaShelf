@@ -69,10 +69,10 @@ Not `/login`: that is Audiobookshelf's login endpoint, which the same-origin pro
 
 ### Player
 - **Smart sleep timer.** A window (earliest, latest): it stops at the first chapter end after the earliest time, at the latest time otherwise (with fade-out and rewind, both configurable). Timers only count while playing.
-- **Volume leveling** routes the audio element through a Web Audio compressor. Opt-in, because on iOS/iPadOS Web Audio can pause in the background; remote audio then needs CORS, which the app sets up itself. Not offered in the desktop shell.
+- **Volume leveling** routes the audio element through a Web Audio compressor. Opt-in, because on iOS/iPadOS Web Audio can pause in the background; remote audio then needs CORS, which the app sets up itself.
 - **Chapter timeline.** The timeline, clock, mini-player line and lock-screen position can cover the current chapter instead of the whole book.
 - **Speed** 0.5–3.5× in 0.05 steps (keys `[` `]` move by 0.1); browsers keep the pitch.
-- **Sound chain** (Web Audio, opt-in, not in the desktop shell): mono downmix → clearer voices (high-pass 90 Hz, +5 dB presence at 2.8 kHz) → leveling compressor → gain (boost up to 2×). The element joins the graph only once something is switched on; everything off is a plain pass-through.
+- **Sound chain** (Web Audio, opt-in): mono downmix → clearer voices (high-pass 90 Hz, +5 dB presence at 2.8 kHz) → leveling compressor → gain (boost up to 2×). The element joins the graph only once something is switched on; everything off is a plain pass-through.
 - **Skip silence**: an audio worklet measures the level on the audio thread and reports silent stretches (below −44 dBFS for 0.4 s); the player then plays at 2.5× (or 2.5 × the speed, at most 4×) until sound returns, and counts the time saved. Worklets need https, so the switch is hidden on plain http.
 - **Jump back.** Jumps of 30 s or more (chapters, bookmarks, timeline, typed time) can be undone from a toast or with `U`; skip buttons are not jumps.
 - **Sleep timer extras.** +5/+15/+30 min on a running timer (a chapter-end timer becomes a countdown past this chapter); a hint with "+10 min" while it fades out; an optional automatic timer when playback starts inside a night window (the listener's usual kind: smart, chapter end or minutes).
@@ -83,7 +83,7 @@ Not `/login`: that is Audiobookshelf's login endpoint, which the same-origin pro
 ### Interface
 - **Customization** is a single typed preferences object (`prefs.svelte.ts`) with safe defaults; unknown or malformed stored values fall back to defaults. Appearance settings are applied as `data-*` attributes on `<html>` before first paint (`static/theme.js`).
 - **Accent colors** are design-token presets, each contrast-checked in both themes at build time (4.5:1 wherever the accent is text). **Your own color** goes through the same rules at runtime (`src/lib/accent.ts`): light and dark variants keep the hue and move only in OKLCH lightness until every surface pair reaches 4.5:1; the variants are stored so `static/theme.js` applies them before the first paint.
-- **Fonts**: standard (Manrope, Gloock), easy to read (Atkinson Hyperlegible Next, self-hosted, only downloaded when chosen) or the system font (nothing downloaded).
+- **Fonts**: 7 self-hosted choices (standard Gloock + Manrope, Literata, Fraunces, Atkinson Hyperlegible Next, OpenDyslexic, JetBrains Mono, and system). Only the default pair is precached by the service worker; optional fonts load on demand.
 - **Text size** works through `rem` font sizes: the browser/system text size applies, the app setting adds on top.
 - **Motion** follows the system unless the listener chooses reduced or full; the record spin can be switched off separately.
 - **Responsive.** Tab bar plus "More" sheet below 800 px; sidebar (scrollable on short screens) above. Page content is capped at 1600 px for readable lines on very wide screens; tile grids always keep at least two columns on phones.

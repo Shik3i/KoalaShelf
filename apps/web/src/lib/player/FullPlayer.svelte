@@ -139,7 +139,7 @@
 
 	/** Wall-clock time when the chapter or book ends at the current speed. */
 	const endsAt = (to: number) =>
-		new Intl.DateTimeFormat(i18n.locale, { hour: '2-digit', minute: '2-digit' }).format(
+		new Intl.DateTimeFormat(i18n.tag, { hour: '2-digit', minute: '2-digit' }).format(
 			new Date(now + (Math.max(0, to - player.currentTime) / player.rate) * 1000)
 		);
 

@@ -7,6 +7,7 @@ import {
 	playerCall,
 	signIn,
 	resetListening,
+	stopPlayer,
 	needsDevServer,
 	scopedKey
 } from './helpers.ts';
@@ -101,7 +102,6 @@ test.describe('mobile', () => {
 	test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
 	test('tab bar, mini player above it, full player fits the screen', async ({ page }) => {
-		needsDevServer(); // reads player internals: skip before any playback starts
 		await page.goto('/');
 		const tabs = page.getByRole('navigation', { name: 'Main navigation' }).last();
 		await expect(tabs.getByRole('link', { name: 'Downloads' })).toBeVisible();
@@ -124,7 +124,7 @@ test.describe('mobile', () => {
 			expect(box.y + box.height).toBeLessThanOrEqual(812);
 		}
 		await page.keyboard.press('Escape');
-		await playerCall(page, 'stop');
+		await stopPlayer(page);
 	});
 
 	test('no horizontal overflow on any page', async ({ page }) => {

@@ -42,13 +42,6 @@
 		flipped = !flipped;
 		haptic.tap();
 	}
-
-	function onKeydown(e: KeyboardEvent) {
-		if (e.key === ' ' || e.key === 'Enter') {
-			e.preventDefault();
-			toggle();
-		}
-	}
 </script>
 
 <div
@@ -68,8 +61,7 @@
 					e.stopPropagation();
 					toggle();
 				}}
-				onkeydown={onKeydown}
-				title="{t.linerNotes} (3D Flip)"
+				title={t.linerNotes}
 				aria-label={t.linerNotes}
 			>
 				<span class="icon" aria-hidden="true">↻</span>
@@ -116,7 +108,7 @@
 								{#if chapters.length > 16}
 									<li class="more-tracks">
 										+{chapters.length - 16}
-										{t.chapterCount(chapters.length)}
+										{t.chapters}
 									</li>
 								{/if}
 							</ol>

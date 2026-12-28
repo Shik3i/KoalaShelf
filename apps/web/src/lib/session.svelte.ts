@@ -117,23 +117,25 @@ export class ServerTooOldError extends Error {
 	}
 }
 
+let presetPromise: Promise<string | null> | null = null;
+
 /**
  * The Docker image (and the dev server) proxies one preconfigured Audiobookshelf server on
  * the app's own origin. This returns that server's public URL (or, when none is configured,
  * the app's own address, which reaches the same server), or null when there is no proxy.
  * Signing in to exactly this server then goes through the proxy: no CORS, httpOnly cookie.
  */
-export async function presetServer(): Promise<string | null> {
-	if (isDesktop) return null;
-	try {
-		const res = await fetch('/koalashelf.json', { signal: AbortSignal.timeout(2500) });
-		if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null;
-		const { server } = (await res.json()) as { server?: string };
-		if (typeof server !== 'string' || !server.trim()) return null;
-		return normalizeBaseUrl(server);
-	} catch {
-		return null;
-	}
+export function presetServer(): Promise<string | null> {
+	if (isDesktop) return Promise.resolve(null);
+	presetPromise ??= fetch('/koalashelf.json', { signal: AbortSignal.timeout(2500) })
+		.then(async (res) => {
+			if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null;
+			const { server } = (await res.json()) as { server?: string };
+			if (typeof server !== 'string' || !server.trim()) return null;
+			return normalizeBaseUrl(server);
+		})
+		.catch(() => null);
+	return presetPromise;
 }
 
 class Session {
@@ -452,6 +454,12 @@ class Session {
 		if (id && !this.accounts.some((a) => a.user.id === id)) {
 			for (const k of SCOPED) localStorage.removeItem(`${k}@${id}`);
 			for (const fn of this.#forgetHooks) void Promise.resolve(fn(id)).catch(() => undefined);
+		}
+		if (!this.accounts.length) {
+			localStorage.removeItem('ks.bookRates');
+			localStorage.removeItem('ks.silenceSaved');
+			localStorage.removeItem('ks.rate');
+			if (typeof caches !== 'undefined') void caches.delete('covers-v1').catch(() => undefined);
 		}
 	}
 

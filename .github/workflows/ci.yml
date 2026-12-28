@@ -80,12 +80,15 @@ jobs:
           persist-credentials: false
       - name: Build
         run: docker build -f apps/web/Dockerfile -t koalashelf-web .
-      - name: Starts and serves the app
+      - name: Starts and serves the app (headers, SPA caching, SSRF proxy guard)
         run: |
-          docker run -d --name ks -p 8080:8080 koalashelf-web
+          docker run -d --name ks -p 8080:8080 --read-only --tmpfs /config:uid=10001,gid=10001 --tmpfs /data:uid=10001,gid=10001 --security-opt no-new-privileges:true --cap-drop ALL koalashelf-web
           for _ in $(seq 1 30); do curl -fsS http://localhost:8080/ >/dev/null && break; sleep 1; done
           curl -fsS http://localhost:8080/ | grep -q '<title>'
           curl -fsSI http://localhost:8080/ | grep -qi 'x-frame-options: deny'
+          curl -fsSI http://localhost:8080/library | grep -qi 'cache-control: no-cache'
+          test "$(curl -s --path-as-is -o /dev/null -w '%{http_code}' 'http://localhost:8080/_abs/http%3A%2F%2F127.0.0.1%3A8080/api/../koalashelf.json')" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://localhost:8080/_abs/http%3A%2F%2F127.0.0.1%3A8080/status')" = "403"
 
   e2e:
     name: End-to-end (Edge)

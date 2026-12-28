@@ -263,7 +263,7 @@
 	<button
 		type="button"
 		class="resize-handle"
-		aria-label="Resize sidebar"
+		aria-label={i18n.locale === 'de' ? 'Seitenleiste skalieren' : 'Resize sidebar'}
 		onpointerdown={startResize}
 		ondblclick={resetSidebar}
 		onkeydown={handleResizeKey}
@@ -604,7 +604,7 @@
 		position: sticky;
 		top: 0;
 		height: 100dvh;
-		z-index: 10;
+		z-index: 25;
 		display: flex;
 		flex-direction: column;
 		gap: var(--sp-16);
@@ -753,7 +753,7 @@
 
 	.lib-dropdown-header {
 		padding: var(--sp-4) var(--sp-8);
-		font-size: var(--fs-11);
+		font-size: var(--fs-12);
 		font-weight: var(--fw-bold);
 		color: var(--c-muted);
 		text-transform: uppercase;

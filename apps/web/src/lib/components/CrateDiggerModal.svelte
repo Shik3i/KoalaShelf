@@ -146,7 +146,11 @@
 					<RotateCw size={16} class={loading ? 'digger-spin' : ''} />
 					<span>{t.digNew}</span>
 				</button>
-				<button class="btn-close" onclick={close} aria-label="Close">
+				<button
+					class="btn-close"
+					onclick={close}
+					aria-label={i18n.locale === 'de' ? 'Schließen' : 'Close'}
+				>
 					<X size={20} />
 				</button>
 			</div>
@@ -220,7 +224,7 @@
 					class="nav-arrow left"
 					onclick={prev}
 					disabled={at === 0}
-					aria-label="Previous record"
+					aria-label={i18n.locale === 'de' ? 'Vorherige Platte' : 'Previous record'}
 				>
 					<ChevronLeft size={24} />
 				</button>
@@ -255,7 +259,7 @@
 								<Play size={16} fill="currentColor" />
 								<span>{t.dropNeedle}</span>
 							</button>
-							<button class="btn outline sleeve-btn" onclick={viewCurrent}>
+							<button class="btn ghost sleeve-btn" onclick={viewCurrent}>
 								<BookOpen size={16} />
 								<span>{t.pullSleeve}</span>
 							</button>
@@ -267,7 +271,7 @@
 					class="nav-arrow right"
 					onclick={next}
 					disabled={at === filtered.length - 1}
-					aria-label="Next record"
+					aria-label={i18n.locale === 'de' ? 'Nächste Platte' : 'Next record'}
 				>
 					<ChevronRight size={24} />
 				</button>

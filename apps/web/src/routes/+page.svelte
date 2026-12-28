@@ -14,7 +14,7 @@
 	import PlayPauseIcon from '#lib/components/PlayPauseIcon.svelte';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { prefs } from '#lib/prefs.svelte.ts';
-	import { shelfOrder } from '#lib/shelves.ts';
+	import { canonicalShelfId, shelfOrder } from '#lib/shelves.ts';
 	import { inSeriesOrder } from '#lib/series-order.ts';
 	import X from '@lucide/svelte/icons/x';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -33,10 +33,13 @@
 	$effect(() => {
 		const lib = session.libraryId;
 		if (!lib) return;
-		void progress.load(true);
+		let active = true;
+		error = null;
+		void progress.load(true).catch(() => undefined);
 		session.api
 			.personalized(lib, 16)
 			.then((s) => {
+				if (!active) return;
 				shelves = s;
 				for (const shelf of s) {
 					if (shelf.type === 'book') {
@@ -46,7 +49,12 @@
 					}
 				}
 			})
-			.catch((e) => (error = (e as Error).message));
+			.catch((e) => {
+				if (active) error = (e as Error).message;
+			});
+		return () => {
+			active = false;
+		};
 	});
 
 	// Daily goal: today's listening and the streak, refreshed while playing.
@@ -91,11 +99,15 @@
 		'continue-series': t.continueSeries,
 		'recently-added': t.recentlyAdded,
 		'recent-series': t.recentSeries,
+		discover: t.discover,
 		recommended: t.discover,
 		'listen-again': t.listenAgain
 	});
 
-	function entry(item: LibraryItemMinified, href = `/book/${item.id}`): CrateEntry {
+	function entry(
+		item: LibraryItemMinified,
+		href = `/book/${encodeURIComponent(item.id)}`
+	): CrateEntry {
 		const v = view(item);
 		return { id: item.id, href, title: v.title, author: v.author, cover: coverSrc(item) };
 	}
@@ -103,16 +115,17 @@
 	const crates = $derived.by(() => {
 		if (!shelves) return [];
 		return shelves.flatMap((s) => {
-			const label = LABELS[s.id];
+			const sid = canonicalShelfId(s.id);
+			const label = LABELS[sid];
 			if (!label) return [];
 			let entries: CrateEntry[] = [];
 			let series: { id: string; name: string; records: CrateRecord[] }[] | undefined;
 			let note = '';
 			if (s.type === 'book') {
-				const list = s.id === 'continue-listening' ? s.entities.slice(1) : s.entities;
+				const list = sid === 'continue-listening' ? s.entities.slice(1) : s.entities;
 				entries = list.map((i) => entry(i));
 				if (
-					s.id === 'recently-added' &&
+					sid === 'recently-added' &&
 					list.length &&
 					list.every((i) => Date.now() - i.addedAt < WEEK)
 				)
@@ -131,7 +144,7 @@
 					}))
 				}));
 			}
-			return entries.length || series?.length ? [{ id: s.id, label, note, entries, series }] : [];
+			return entries.length || series?.length ? [{ id: sid, label, note, entries, series }] : [];
 		});
 	});
 
@@ -139,9 +152,8 @@
 	const shownCrates = $derived.by(() => {
 		const order: string[] = shelfOrder();
 		const rank = (id: string) => (id === 'continue-listening' ? -1 : order.indexOf(id));
-		return crates
-			.filter((c) => !prefs.hiddenShelves.includes(c.id))
-			.sort((a, b) => rank(a.id) - rank(b.id));
+		const hidden = new Set(prefs.hiddenShelves.map(canonicalShelfId));
+		return crates.filter((c) => !hidden.has(c.id)).sort((a, b) => rank(a.id) - rank(b.id));
 	});
 
 	/** Hide from "continue listening" (progress stays), then refresh the shelves. */
@@ -150,15 +162,23 @@
 		if (!p || !session.libraryId) return;
 		const lib = session.libraryId;
 		const itemId = p.libraryItemId;
-		await session.api.hideFromContinueListening(p.id);
-		shelves = await session.api.personalized(lib, 16);
-		toasts.show(i18n.m.toast.hidden, {
-			label: i18n.m.toast.undo,
-			run: async () => {
-				await session.api.updateProgress(itemId, { hideFromContinueListening: false });
-				shelves = await session.api.personalized(lib, 16);
-			}
-		});
+		try {
+			await session.api.hideFromContinueListening(p.id);
+			shelves = await session.api.personalized(lib, 16);
+			toasts.show(i18n.m.toast.hidden, {
+				label: i18n.m.toast.undo,
+				run: async () => {
+					try {
+						await session.api.updateProgress(itemId, { hideFromContinueListening: false });
+						shelves = await session.api.personalized(lib, 16);
+					} catch {
+						toasts.show(i18n.m.common.brokenText);
+					}
+				}
+			});
+		} catch (e) {
+			toasts.show(e instanceof Error ? e.message : i18n.m.common.brokenText);
+		}
 	}
 
 	function resume() {

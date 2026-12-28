@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
 						'style-src': ['self', 'unsafe-inline'],
 						'img-src': ['self', 'data:', 'blob:', 'https:', 'http:'],
 						'media-src': ['self', 'blob:', 'https:', 'http:'],
-						'connect-src': ['self', 'https:', 'http:', 'wss:', 'ws:', 'ipc:'],
+						'connect-src': ['self', 'https:', 'http:', 'wss:', 'ws:'],
 						'font-src': ['self', 'data:'],
 						'worker-src': ['self', 'blob:'],
 						'manifest-src': ['self'],

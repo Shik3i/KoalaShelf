@@ -197,7 +197,7 @@
 			items = unique(pageNo === 0 ? res.results : [...items, ...res.results], byId);
 			total = res.total;
 			pageNo++;
-			done = items.length >= res.total;
+			done = items.length >= res.total || res.results.length === 0;
 		} catch (e) {
 			if ((e as Error).name !== 'AbortError') error = (e as Error).message;
 		} finally {
@@ -251,7 +251,14 @@
 			error = null;
 			loading = false;
 			firstLoad = true;
-			progress.load().then(() => (how.mode === 'set' ? loadSet() : loadPage()));
+			const current = controller;
+			progress
+				.load()
+				.catch(() => undefined)
+				.then(() => {
+					if (current?.signal.aborted) return;
+					return how.mode === 'set' ? loadSet() : loadPage();
+				});
 		});
 	});
 

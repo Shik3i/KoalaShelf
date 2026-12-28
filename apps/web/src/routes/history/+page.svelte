@@ -128,6 +128,8 @@
 			if (!isNaN(parsed)) return new Date(parsed);
 		}
 		if (typeof s?.date === 'string') {
+			const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.date);
+			if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 			const parsed = Date.parse(s.date);
 			if (!isNaN(parsed)) return new Date(parsed);
 		}
@@ -137,7 +139,7 @@
 	const days = $derived.by(() => {
 		const today = new Date();
 		const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-		const fmt = new Intl.DateTimeFormat(i18n.locale, {
+		const fmt = new Intl.DateTimeFormat(i18n.tag, {
 			weekday: 'long',
 			day: 'numeric',
 			month: 'long'
@@ -293,11 +295,11 @@
 	}
 
 	.admin-badge {
-		background: color-mix(in oklab, var(--c-amber) 25%, transparent);
-		color: var(--c-amber-high, var(--c-amber));
-		border: 1px solid color-mix(in oklab, var(--c-amber) 40%, transparent);
+		background: color-mix(in oklab, var(--c-accent) 18%, transparent);
+		color: var(--c-accent);
+		border: 1px solid color-mix(in oklab, var(--c-accent) 40%, transparent);
 		padding: 2px 8px;
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		font-size: var(--fs-12);
 		font-weight: var(--fw-semibold);
 		text-transform: uppercase;
@@ -325,7 +327,7 @@
 		background: var(--c-card);
 		color: var(--c-ink);
 		border: 1px solid var(--c-line);
-		border-radius: var(--rad-pill, 999px);
+		border-radius: var(--r-pill);
 		cursor: pointer;
 		outline: none;
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);

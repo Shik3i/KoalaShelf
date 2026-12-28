@@ -19,8 +19,23 @@ const KEYS: Record<string, (raw: string) => boolean> = {
 	'ks.prefs': json((v) => typeof v === 'object' && v !== null),
 	'ks.theme': (raw) => raw === 'light' || raw === 'dark',
 	'ks.locale': (raw) => /^[a-z]{2}$/.test(raw),
-	'ks.bookRates': json((v) => typeof v === 'object' && v !== null && !Array.isArray(v)),
-	'ks.rate': json((v) => typeof v === 'number' && v > 0),
+	'ks.bookRates': json(
+		(v) =>
+			typeof v === 'object' &&
+			v !== null &&
+			!Array.isArray(v) &&
+			Object.entries(v).every(
+				([k, r]) =>
+					k !== '__proto__' &&
+					k !== 'constructor' &&
+					k !== 'prototype' &&
+					typeof r === 'number' &&
+					Number.isFinite(r) &&
+					r >= 0.5 &&
+					r <= 3.5
+			)
+	),
+	'ks.rate': json((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0.5 && v <= 3.5),
 	// Light and dark variants of a custom accent color (hex values only).
 	'ks.accentCustom': json((v) => {
 		const c = v as { light?: Record<string, unknown>; dark?: Record<string, unknown> } | null;
@@ -60,13 +75,16 @@ export async function importSettings(file: File) {
 		!data
 	)
 		return false;
+	let imported = 0;
 	for (const [k, ok] of Object.entries(KEYS)) {
 		const raw = data[k];
 		if (typeof raw !== 'string' || !ok(raw)) continue;
 		// Preferences go through the same checks as on every start.
 		const value = k === 'ks.prefs' ? JSON.stringify(sanitize(JSON.parse(raw))) : raw;
 		localStorage.setItem(k, value);
+		imported++;
 	}
+	if (!imported) return false;
 	sessionStorage.setItem(MARK, '1');
 	return true;
 }

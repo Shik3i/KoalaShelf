@@ -8,10 +8,16 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 	return new Promise((resolve) => {
 		const img = new Image();
 		img.crossOrigin = 'anonymous';
-		img.onload = () => resolve(img);
-		img.onerror = () => resolve(null);
+		const timer = setTimeout(() => resolve(null), 8000);
+		img.onload = () => {
+			clearTimeout(timer);
+			resolve(img);
+		};
+		img.onerror = () => {
+			clearTimeout(timer);
+			resolve(null);
+		};
 		img.src = src;
-		setTimeout(() => resolve(null), 8000);
 	});
 }
 
@@ -49,7 +55,7 @@ export async function renderYearCard(
 	const t = i18n.m.yearReview;
 	const css = getComputedStyle(document.documentElement);
 	const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-	const accent = v('--c-accent', '#c2410c');
+	const accent = v('--c-accent', '#e07a5f');
 	const onAccent = v('--c-on-accent', '#ffffff');
 	const display = v('--font-display', 'serif');
 	const body = getComputedStyle(document.body).fontFamily || 'sans-serif';

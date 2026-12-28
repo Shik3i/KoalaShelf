@@ -86,9 +86,7 @@ class ProgressStore {
 	merge(p: MediaProgress) {
 		const known = this.byItem.get(p.libraryItemId);
 		// Timestamps are only comparable between server states (device clocks can be off).
-		// A finished status from server always wins over unfinished local state.
-		if (known && !p.isFinished && !this.#local.has(known) && known.lastUpdate > p.lastUpdate)
-			return false;
+		if (known && !this.#local.has(known) && known.lastUpdate > p.lastUpdate) return false;
 		this.byItem.set(p.libraryItemId, p);
 		return true;
 	}

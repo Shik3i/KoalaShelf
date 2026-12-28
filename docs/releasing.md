@@ -44,7 +44,7 @@ gh attestation verify oci://ghcr.io/shik3i/koalashelf:0.1.0 -R Shik3i/KoalaShelf
 ```
 
 ```bash
-gh attestation verify KoalaShelf_0.1.0_x64-setup.exe -R Shik3i/KoalaShelf
+gh attestation verify KoalaShelf-1.1.2.exe -R Shik3i/KoalaShelf
 ```
 
 ## After the first web release

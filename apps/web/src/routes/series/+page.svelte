@@ -40,7 +40,7 @@
 			list = unique([...list, ...r.results], byId);
 			total = r.total;
 			page++;
-			done = list.length >= r.total;
+			done = list.length >= r.total || r.results.length === 0;
 		} catch (e) {
 			if ((e as Error).name !== 'AbortError') error = (e as Error).message;
 		} finally {
@@ -51,7 +51,7 @@
 	// Reload only when the library changes (more() must not become a dependency).
 	$effect(() => {
 		void session.libraryId;
-		progress.load();
+		void progress.load().catch(() => undefined);
 		untrack(() => {
 			controller?.abort();
 			controller = new AbortController();

@@ -462,6 +462,8 @@ class Player {
 			dayOfWeek: new Date(now).toLocaleDateString('en-US', { weekday: 'long' })
 		};
 		store(scoped(LAST_KEY), id);
+		this.bookmarks = [];
+		this.#applyBookRate(id);
 		this.#updateMediaSession();
 		this.#loadTrackAt(this.currentTime);
 		this.#syncTimer = setInterval(() => this.#sync(), SYNC_INTERVAL_MS);
@@ -724,15 +726,23 @@ class Player {
 		if (key === 'soundProfile') {
 			prefs.set('voiceBoost', value === 'voice');
 		} else if (key === 'voiceBoost') {
-			prefs.set('soundProfile', value ? 'voice' : 'off');
+			if (value) prefs.set('soundProfile', 'voice');
+			else if (prefs.soundProfile === 'voice') prefs.set('soundProfile', 'off');
 		}
 		const a = this.#audio;
 		// A remote stream loaded without CORS would play silently through Web Audio: reload it.
 		const reload =
 			needsGraph(this.#soundSettings) &&
 			!!a?.currentSrc &&
+			!a.currentSrc.startsWith('blob:') &&
 			a.crossOrigin !== 'anonymous' &&
-			new URL(a.currentSrc).origin !== location.origin;
+			(() => {
+				try {
+					return new URL(a.currentSrc).origin !== location.origin;
+				} catch {
+					return false;
+				}
+			})();
 		this.#prepareSound();
 		if (reload && (this.#session || this.#local)) this.#loadTrackAt(this.currentTime, this.playing);
 	}
@@ -885,7 +895,9 @@ class Player {
 
 	/** hls.js is only downloaded when a transcoded stream actually needs it. */
 	async #attachHls(url: string, autoplay: boolean) {
+		const req = this.#request;
 		const { default: Hls } = await import('hls.js');
+		if (req !== this.#request || !this.#session) return;
 		if (!Hls.isSupported()) {
 			this.#switchingTrack = false;
 			this.error = 'fatal';
@@ -893,7 +905,11 @@ class Player {
 		}
 		this.#hls?.destroy();
 		const hls = new Hls({
-			xhrSetup: (xhr) => xhr.setRequestHeader('Authorization', `Bearer ${session.api.accessToken}`)
+			xhrSetup: (xhr) => {
+				if (session.client) {
+					xhr.setRequestHeader('Authorization', `Bearer ${session.client.accessToken}`);
+				}
+			}
 		});
 		hls.on(Hls.Events.ERROR, (_e, data) => data.fatal && void this.#onError());
 		hls.loadSource(url);
@@ -947,11 +963,20 @@ class Player {
 		}
 		if (s.kind === 'window') {
 			// Past the earliest time, the next chapter end is a natural place to stop.
+			const fc = this.sleepForecast;
 			if (Date.now() >= s.minAt && this.chapter && this.currentTime >= this.chapter.end - 0.4) {
 				this.pause();
 				a.volume = prefs.volume;
 				this.sleep = { kind: 'off' };
 				return;
+			}
+			const fadeDuration = prefs.sleepFadeDuration ?? 30;
+			if (fc && fc.chapter !== null && fc.seconds < fadeDuration) {
+				if (prefs.sleepFade) {
+					const ratio = Math.max(0.01, fc.seconds / fadeDuration);
+					a.volume = prefs.volume * Math.pow(ratio, 1.5);
+				}
+				this.#warnSleep(fadeDuration);
 			}
 		}
 		const left = ((s.kind === 'window' ? s.maxAt : s.endsAt) - Date.now()) / 1000;
@@ -993,11 +1018,25 @@ class Player {
 		void this.#sync();
 		if (this.item) {
 			const id = this.item.id;
-			session.api
-				.updateProgress(id, { isFinished: true, currentTime: this.duration, progress: 1 })
-				.catch(() => undefined);
+			if (!this.#local) {
+				session.api
+					.updateProgress(id, { isFinished: true, currentTime: this.duration, progress: 1 })
+					.catch(() => undefined);
+			}
 			const p = progress.get(id);
-			if (p) progress.set({ ...p, isFinished: true, progress: 1 });
+			progress.set({
+				id: p?.id ?? id,
+				libraryItemId: id,
+				episodeId: null,
+				duration: this.duration,
+				progress: 1,
+				currentTime: this.duration,
+				isFinished: true,
+				hideFromContinueListening: false,
+				lastUpdate: Date.now(),
+				startedAt: p?.startedAt ?? Date.now(),
+				finishedAt: Date.now()
+			});
 			progress.celebrate(id);
 			// Finished books need no space on the device (if the listener wants it so).
 			if (prefs.removeFinished && downloads.has(id) && !this.#local) void downloads.remove(id);
@@ -1039,7 +1078,8 @@ class Player {
 
 	/** Network errors on the stream are usually an expired token: refresh and resume in place. */
 	async #onError() {
-		if (!this.#session || this.#retries >= 3) {
+		const activeSession = this.#session;
+		if (!activeSession || this.#retries >= 3) {
 			this.error = 'fatal';
 			this.playing = false;
 			this.loadingId = null;
@@ -1048,7 +1088,12 @@ class Player {
 		this.#retries++;
 		this.error = 'retrying';
 		const at = this.currentTime;
-		await session.api.refresh();
+		try {
+			await session.api.refresh();
+		} catch {
+			/* try resuming with current token */
+		}
+		if (this.#session !== activeSession) return;
 		this.#loadTrackAt(at, true);
 	}
 
@@ -1066,9 +1111,11 @@ class Player {
 			// Server forgot the session (e.g. restart): open a fresh one at the same spot.
 			if (e instanceof AbsError && e.status === 404 && !final && this.item) {
 				const wasPlaying = this.playing;
+				const unsynced = this.#listened;
 				this.#session = null;
 				this.#clearTimer();
 				await this.play(this.item.id, this.currentTime);
+				this.#listened += unsynced;
 				if (!wasPlaying) this.pause();
 			}
 		}
@@ -1101,12 +1148,23 @@ class Player {
 		const l = this.#local;
 		if (!l) return;
 		const now = Date.now();
+		const delta = Math.round(this.#listened);
+		if (delta <= 0 && Math.abs(l.currentTime - this.currentTime) < 0.5) return;
+		this.#listened -= delta;
+		const segment: LocalSession = {
+			...l,
+			id: crypto.randomUUID(),
+			startTime: l.currentTime,
+			currentTime: this.currentTime,
+			timeListening: delta,
+			startedAt: l.updatedAt,
+			updatedAt: now,
+			date: localDate(now)
+		};
 		l.currentTime = this.currentTime;
-		l.timeListening += Math.round(this.#listened);
-		this.#listened = 0;
 		l.updatedAt = now;
-		l.date = localDate(now);
-		downloads.saveLocal({ ...l });
+		l.date = segment.date;
+		downloads.saveLocal(segment);
 		this.#updateLocalProgress();
 		if (navigator.onLine) void downloads.flush();
 	}
@@ -1116,12 +1174,19 @@ class Player {
 		this.#switchingTrack = false;
 		this.#wantNeedleDrop = false;
 		this.playing = false;
+		this.#hls?.destroy();
+		this.#hls = null;
+		const prevItemId = this.item?.id;
 		if (this.#local) {
 			this.#syncLocal();
 			this.#local = null;
 			this.#audio?.pause();
+			if (this.#localUrls && prevItemId) downloads.revoke(prevItemId);
+			this.#localUrls = null;
 			return;
 		}
+		if (this.#localUrls && prevItemId) downloads.revoke(prevItemId);
+		this.#localUrls = null;
 		const s = this.#session;
 		if (!s) return;
 		this.#session = null;
@@ -1229,7 +1294,8 @@ class Player {
 			clearBadge();
 			return;
 		}
-		const remaining = Math.max(0, this.chapters.length - (this.chapter?.id ?? 0) - 1);
+		const idx = this.chapterIndex >= 0 ? this.chapterIndex : 0;
+		const remaining = Math.max(0, this.chapters.length - idx - 1);
 		setBadge(remaining);
 	}
 }

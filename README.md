@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Shik3i/KoalaShelf/actions/workflows/ci.yml/badge.svg)](https://github.com/Shik3i/KoalaShelf/actions/workflows/ci.yml) [![CodeQL](https://github.com/Shik3i/KoalaShelf/actions/workflows/codeql.yml/badge.svg)](https://github.com/Shik3i/KoalaShelf/actions/workflows/codeql.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A fast, private, self-hostable client for your [Audiobookshelf](https://www.audiobookshelf.org) server: web app (PWA) and native Android app available today, native desktop app next. Your server stays untouched; KoalaShelf only replaces the interface.
+A fast, private, self-hostable client for your [Audiobookshelf](https://www.audiobookshelf.org) server: web app (PWA), native Android app, and native desktop app. Your server stays untouched; KoalaShelf only replaces the interface.
 
 Design language: **KoalaShelf Vinyl**: covers first, the record as a motif, crates and shelves.
 

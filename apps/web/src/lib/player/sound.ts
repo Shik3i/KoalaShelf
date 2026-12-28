@@ -68,6 +68,7 @@ export class SoundChain {
 	#detectorLoading: Promise<void> | null = null;
 	#settings: SoundSettings = NO_SOUND;
 	#crackleSource: AudioBufferSourceNode | null = null;
+	#crackleFilter: BiquadFilterNode | null = null;
 	#crackleGain: GainNode | null = null;
 	#isPlaying = false;
 
@@ -173,6 +174,11 @@ export class SoundChain {
 			source.connect(filter);
 			filter.connect(gain);
 			gain.connect(ctx.destination);
+			source.onended = () => {
+				source.disconnect();
+				filter.disconnect();
+				gain.disconnect();
+			};
 			source.start(now);
 		} catch {
 			// Ignore if buffer cannot be scheduled
@@ -248,7 +254,25 @@ export class SoundChain {
 		if (!ctx) return;
 		if (!this.#settings.crackle) {
 			if (this.#crackleGain) {
-				this.#crackleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+				this.#crackleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+			}
+			if (this.#crackleSource) {
+				const oldSrc = this.#crackleSource;
+				const oldFilter = this.#crackleFilter;
+				const oldGain = this.#crackleGain;
+				this.#crackleSource = null;
+				this.#crackleFilter = null;
+				this.#crackleGain = null;
+				setTimeout(() => {
+					try {
+						oldSrc.stop();
+					} catch {
+						/* already stopped */
+					}
+					oldSrc.disconnect();
+					oldFilter?.disconnect();
+					oldGain?.disconnect();
+				}, 250);
 			}
 			return;
 		}
@@ -279,6 +303,7 @@ export class SoundChain {
 				src.start();
 
 				this.#crackleSource = src;
+				this.#crackleFilter = filter;
 				this.#crackleGain = gain;
 			} catch {
 				return;
