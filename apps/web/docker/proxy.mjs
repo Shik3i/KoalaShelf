@@ -1,7 +1,7 @@
 // @ts-nocheck
-// Dynamic, SSRF-protected Audiobookshelf reverse proxy for multi-server web deployments.
+// Dynamic, allowlisted, SSRF-protected Audiobookshelf reverse proxy for multi-server web deployments.
 // Listens on 127.0.0.1:8081 behind Caddy and proxies /_abs/<encoded-origin>/<abs-path>
-// so browser clients can connect to any external Audiobookshelf server without CORS errors.
+// strictly for origins listed in ABS_PROXY_ALLOWED_ORIGINS (fail-closed by default).
 import http from 'node:http';
 import https from 'node:https';
 import dns from 'node:dns';
@@ -12,6 +12,7 @@ const PORT = Number(process.env.ABS_PROXY_PORT || 8081);
 const HOST = process.env.ABS_PROXY_HOST || '127.0.0.1';
 const ALLOW_PRIVATE = process.env.ABS_ALLOW_PRIVATE_PROXY === 'true';
 const ENABLED = process.env.ABS_ENABLE_DYNAMIC_PROXY !== 'false';
+const RAW_ALLOWED_ORIGINS = process.env.ABS_PROXY_ALLOWED_ORIGINS ?? '';
 
 const ALLOWED_PATH = /^\/(status|login|logout)(\?|$)|^\/(api|auth|hls|public|feed|socket\.io)\//;
 const IMAGE_PATH = /^\/api\/(items\/[^/]+\/cover|authors\/[^/]+\/image)(\?|$)/;
@@ -60,7 +61,6 @@ function parseIpv4(ip) {
 /** Expand an IPv6 address (including :: and dotted-quad IPv4 tail) to eight 16-bit groups. */
 function expandIpv6(ip) {
 	let s = ip.split('%')[0].toLowerCase();
-	// Handle dotted-quad tail (e.g. ::ffff:127.0.0.1)
 	const lastColon = s.lastIndexOf(':');
 	if (lastColon !== -1 && s.includes('.')) {
 		const v4 = parseIpv4(s.slice(lastColon + 1));
@@ -115,32 +115,21 @@ export function isPrivateIp(ip) {
 
 	const [g0, g1, g2, g3, g4, g5, g6, g7] = g;
 	const allZeroPrefix = g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0;
-	// :: (unspecified), ::1 (loopback), ::/96 (deprecated IPv4-compatible)
-	if (allZeroPrefix && g5 === 0) return true;
-	// ::ffff:0:0/96 (IPv4-mapped, both dotted and hex forms)
+	if (allZeroPrefix && g5 === 0) return true; // ::, ::1, ::/96
 	if (allZeroPrefix && g5 === 0xffff) {
-		return isPrivateIpv4Octets(g6 >> 8, g6 & 0xff, g7 >> 8);
+		return isPrivateIpv4Octets(g6 >> 8, g6 & 0xff, g7 >> 8); // ::ffff:0:0/96 (dotted & hex)
 	}
-	// ::ffff:0:0:0/96 (IPv4-translated)
 	if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0xffff && g5 === 0) return true;
-	// 64:ff9b::/96 & 64:ff9b:1::/48 (NAT64)
-	if (g0 === 0x0064 && g1 === 0xff9b && (g2 === 0 || g2 === 1)) return true;
-	// 100::/64 (discard-only)
-	if (g0 === 0x0100 && g1 === 0 && g2 === 0 && g3 === 0) return true;
-	// 2001::/32 (Teredo)
-	if (g0 === 0x2001 && g1 === 0x0000) return true;
-	// 2001:db8::/32 (documentation)
-	if (g0 === 0x2001 && g1 === 0x0db8) return true;
-	// 2002::/16 (6to4 embedding IPv4)
+	if (g0 === 0x0064 && g1 === 0xff9b && (g2 === 0 || g2 === 1)) return true; // NAT64
+	if (g0 === 0x0100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // discard-only
+	if (g0 === 0x2001 && g1 === 0x0000) return true; // Teredo
+	if (g0 === 0x2001 && g1 === 0x0db8) return true; // documentation
 	if (g0 === 0x2002) {
-		return isPrivateIpv4Octets(g1 >> 8, g1 & 0xff, g2 >> 8);
+		return isPrivateIpv4Octets(g1 >> 8, g1 & 0xff, g2 >> 8); // 6to4
 	}
-	// fc00::/7 (unique local)
-	if ((g0 & 0xfe00) === 0xfc00) return true;
-	// fe80::/10 (link-local)
-	if ((g0 & 0xffc0) === 0xfe80) return true;
-	// ff00::/8 (multicast)
-	if ((g0 & 0xff00) === 0xff00) return true;
+	if ((g0 & 0xfe00) === 0xfc00) return true; // fc00::/7
+	if ((g0 & 0xffc0) === 0xfe80) return true; // fe80::/10
+	if ((g0 & 0xff00) === 0xff00) return true; // ff00::/8
 
 	return false;
 }
@@ -179,6 +168,36 @@ function hasTraversalOrBadChars(value) {
 	if (hasControlOrBackslash(decoded)) return true;
 	if (/(^|\/)\.\.?(\/|$)/.test(decoded)) return true;
 	return false;
+}
+
+/** Parse comma-separated server-configured allowed origins (e.g. "https://audio.example.org"). */
+export function parseAllowedOrigins(raw) {
+	const entries = new Map();
+	for (const part of String(raw ?? '').split(',')) {
+		const trimmed = part.trim();
+		if (!trimmed) continue;
+		let u;
+		try {
+			u = new URL(trimmed);
+		} catch {
+			continue;
+		}
+		if (u.protocol !== 'http:' && u.protocol !== 'https:') continue;
+		if (u.username || u.password || u.search || u.hash) continue;
+		const port = u.port ? Number(u.port) : u.protocol === 'https:' ? 443 : 80;
+		if (!Number.isInteger(port) || port < 1 || port > 65535 || BLOCKED_PORTS.has(port)) continue;
+		const basePath = u.pathname.replace(/\/+$/, '');
+		if (basePath && hasTraversalOrBadChars(basePath)) continue;
+		entries.set(u.origin, {
+			protocol: u.protocol,
+			hostname: u.hostname,
+			host: u.host,
+			port,
+			origin: u.origin,
+			basePath
+		});
+	}
+	return entries;
 }
 
 /** Parses `/_abs/<encoded-base-url>/<rest>` and validates protocol, target host, and ABS route whitelist. */
@@ -223,13 +242,30 @@ export function parseProxyRequest(rawUrl) {
 		return null;
 	}
 
-	// Ensure normalization did not escape the base origin or path whitelist.
 	if (targetUrl.origin !== base.origin) return null;
 	if (basePath && !targetUrl.pathname.startsWith(`${basePath}/`)) return null;
 	const normalizedRest = `${targetUrl.pathname.slice(basePath.length)}${targetUrl.search}`;
 	if (!ALLOWED_PATH.test(normalizedRest)) return null;
 
-	return { targetUrl, restPath: normalizedRest };
+	return { origin: base.origin, basePath, targetUrl, restPath: normalizedRest };
+}
+
+/** Match parsed request against the server-configured allowlist and return a server-owned target descriptor. */
+function resolveAllowedTarget(rawUrl, allowlist) {
+	const parsed = parseProxyRequest(rawUrl);
+	if (!parsed) return { error: 404, message: 'Not found' };
+	const allowed = allowlist.get(parsed.origin);
+	if (!allowed) {
+		return { error: 403, message: 'Origin is not in ABS_PROXY_ALLOWED_ORIGINS' };
+	}
+	if (allowed.basePath && parsed.basePath !== allowed.basePath) {
+		return { error: 403, message: 'Path is not allowed for this origin' };
+	}
+	return {
+		allowed,
+		path: `${allowed.basePath}${parsed.restPath}`,
+		restPath: parsed.restPath
+	};
 }
 
 /** Custom DNS lookup that blocks private/internal IPs before TCP connection (prevents SSRF & DNS rebinding). */
@@ -290,12 +326,18 @@ function safeHandshakeHeader(name, value) {
 	return !/[\r\n]/.test(name) && !/[\r\n]/.test(value);
 }
 
-export function createProxyServer({ allowPrivate = ALLOW_PRIVATE, enabled = ENABLED } = {}) {
+export function createProxyServer({
+	allowPrivate = ALLOW_PRIVATE,
+	enabled = ENABLED,
+	allowedOrigins = RAW_ALLOWED_ORIGINS
+} = {}) {
+	const allowlist =
+		allowedOrigins instanceof Map ? allowedOrigins : parseAllowedOrigins(allowedOrigins);
 	const allowRequest = makeRateLimiter();
 
 	const server = http.createServer((req, res) => {
 		if (req.url === '/_health') {
-			return sendJson(res, 200, { ok: true, enabled });
+			return sendJson(res, 200, { ok: true, enabled, allowedOrigins: allowlist.size });
 		}
 		if (!enabled) {
 			return sendJson(res, 404, { error: 'Dynamic proxy is disabled' });
@@ -307,14 +349,14 @@ export function createProxyServer({ allowPrivate = ALLOW_PRIVATE, enabled = ENAB
 			return sendJson(res, 429, { error: 'Too many requests' });
 		}
 
-		const parsed = parseProxyRequest(req.url ?? '');
-		if (!parsed) {
-			return sendJson(res, 404, { error: 'Not found' });
+		const resolved = resolveAllowedTarget(req.url ?? '', allowlist);
+		if ('error' in resolved) {
+			return sendJson(res, resolved.error, { error: resolved.message });
 		}
 
-		const { targetUrl, restPath } = parsed;
+		const { allowed, path: upstreamPath, restPath } = resolved;
 		// Check IP literals and blocked hostnames BEFORE calling transport.request because Node skips `lookup` for IP literals.
-		if (!allowPrivate && isBlockedHostname(targetUrl.hostname)) {
+		if (!allowPrivate && isBlockedHostname(allowed.hostname)) {
 			return sendJson(res, 403, { error: 'Target address is not allowed' });
 		}
 
@@ -323,18 +365,19 @@ export function createProxyServer({ allowPrivate = ALLOW_PRIVATE, enabled = ENAB
 			return sendJson(res, 413, { error: 'Request body too large' });
 		}
 
-		const isHttps = targetUrl.protocol === 'https:';
-		const transport = isHttps ? https : http;
-
-		const headers = { host: targetUrl.host };
+		const transport = allowed.protocol === 'https:' ? https : http;
+		const headers = { host: allowed.host };
 		for (const h of REQ_HEADERS) {
 			const val = req.headers[h];
 			if (val !== undefined) headers[h] = val;
 		}
 
 		const upstreamReq = transport.request(
-			targetUrl,
 			{
+				protocol: allowed.protocol,
+				hostname: allowed.hostname,
+				port: allowed.port,
+				path: upstreamPath,
 				method: req.method,
 				headers,
 				lookup: allowPrivate ? undefined : safeLookup,
@@ -382,7 +425,6 @@ export function createProxyServer({ allowPrivate = ALLOW_PRIVATE, enabled = ENAB
 			});
 		});
 
-		// Enforce request body cap even without Content-Length (chunked uploads).
 		let received = 0;
 		req.on('data', (chunk) => {
 			received += chunk.length;
@@ -401,23 +443,22 @@ export function createProxyServer({ allowPrivate = ALLOW_PRIVATE, enabled = ENAB
 			clientSocket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
 			return;
 		}
-		const parsed = parseProxyRequest(req.url ?? '');
-		if (!parsed || !parsed.restPath.startsWith('/socket.io/')) {
-			clientSocket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');
+		const resolved = resolveAllowedTarget(req.url ?? '', allowlist);
+		if ('error' in resolved || !resolved.restPath.startsWith('/socket.io/')) {
+			const status = 'error' in resolved ? resolved.error : 404;
+			clientSocket.end(`HTTP/1.1 ${status} Rejected\r\nConnection: close\r\n\r\n`);
 			return;
 		}
 
-		const { targetUrl } = parsed;
-		if (!allowPrivate && isBlockedHostname(targetUrl.hostname)) {
+		const { allowed, path: upstreamPath } = resolved;
+		if (!allowPrivate && isBlockedHostname(allowed.hostname)) {
 			clientSocket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
 			return;
 		}
 
-		const isHttps = targetUrl.protocol === 'https:';
-		const transport = isHttps ? https : http;
-
+		const transport = allowed.protocol === 'https:' ? https : http;
 		const headers = {
-			host: targetUrl.host,
+			host: allowed.host,
 			connection: 'Upgrade',
 			upgrade: req.headers['upgrade'] || 'websocket'
 		};
@@ -431,7 +472,11 @@ export function createProxyServer({ allowPrivate = ALLOW_PRIVATE, enabled = ENAB
 			if (req.headers[h]) headers[h] = req.headers[h];
 		}
 
-		const upstreamReq = transport.request(targetUrl, {
+		const upstreamReq = transport.request({
+			protocol: allowed.protocol,
+			hostname: allowed.hostname,
+			port: allowed.port,
+			path: upstreamPath,
 			method: 'GET',
 			headers,
 			lookup: allowPrivate ? undefined : safeLookup,
@@ -486,7 +531,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 	const srv = createProxyServer();
 	srv.listen(PORT, HOST, () => {
 		console.log(
-			`KoalaShelf dynamic ABS proxy listening on http://${HOST}:${PORT} (enabled=${ENABLED})`
+			`KoalaShelf dynamic ABS proxy listening on http://${HOST}:${PORT} (enabled=${ENABLED}, allowedOrigins=${parseAllowedOrigins(RAW_ALLOWED_ORIGINS).size})`
 		);
 	});
 }

@@ -3,6 +3,7 @@
 ## Web 1.2.0
 
 - **Dynamic Proxy & Caddy Security Hardening**:
+  - Added strict fail-closed host allowlist (`ABS_PROXY_ALLOWED_ORIGINS`) in `apps/web/docker/proxy.mjs` so `/_abs/*` only proxies explicitly approved origins (constructed from the server-side allowlist entry) and returns `403` otherwise.
   - Blocked IP-literal SSRF bypasses (`127.0.0.1`, `169.254.169.254`, hex IPv4-mapped IPv6 `::ffff:7f00:1`, NAT64, 6to4, Teredo, deprecated IPv4-compatible ranges) before opening upstream connections in `apps/web/docker/proxy.mjs`.
   - Normalized and re-validated request paths against `ALLOWED_PATH` to prevent `/api/../` traversal bypasses, added blocked-port checks, per-client rate limiting, 10 MB request body caps, WebSocket close cleanup, and optional `ABS_ENABLE_DYNAMIC_PROXY=false`.
   - Enforced `Content-Security-Policy: default-src 'none'; sandbox; frame-ancestors 'none'` on proxied `/_abs/*` and API responses and neutralized active HTML/SVG responses from external servers.

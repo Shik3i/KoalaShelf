@@ -292,7 +292,7 @@ export function bookRate(itemId: string): number | null {
 		const all = JSON.parse(localStorage.getItem(BOOK_RATES) ?? '{}') as Record<string, unknown>;
 		if (!Object.hasOwn(all, itemId)) return null;
 		const v = all[itemId];
-		return typeof v === 'number' && Number.isFinite(v) && v >= 0.5 && v <= 3.5 ? v : null;
+		return typeof v === 'number' && Number.isFinite(v) ? Math.min(3.5, Math.max(0.5, v)) : null;
 	} catch {
 		return null;
 	}

@@ -43,8 +43,9 @@ USER koalashelf
 # ABS_URL: where Caddy reaches Audiobookshelf. ABS_PUBLIC_URL: the address users know it by
 # (prefilled in the sign-in form); signing in to that address goes through this proxy.
 # ABS_ENABLE_DYNAMIC_PROXY: set to "false" to disable /_abs/* multi-server proxying.
+# ABS_PROXY_ALLOWED_ORIGINS: comma-separated origins allowed through /_abs/* (fail-closed if empty).
 # ABS_ALLOW_PRIVATE_PROXY: set to "true" only on trusted LANs to let /_abs/* reach private IPs.
-ENV ABS_URL=http://audiobookshelf:80     ABS_PUBLIC_URL=""     ABS_ENABLE_DYNAMIC_PROXY="true"     ABS_ALLOW_PRIVATE_PROXY="false"
+ENV ABS_URL=http://audiobookshelf:80     ABS_PUBLIC_URL=""     ABS_ENABLE_DYNAMIC_PROXY="true"     ABS_PROXY_ALLOWED_ORIGINS=""     ABS_ALLOW_PRIVATE_PROXY="false"
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/manifest.webmanifest >/dev/null && wget -qO- http://127.0.0.1:8081/_health >/dev/null || exit 1
 CMD ["/etc/caddy/entrypoint.sh"]

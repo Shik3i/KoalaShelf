@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { createProxyServer, isPrivateIp, parseProxyRequest } from '../../docker/proxy.mjs';
+import {
+	createProxyServer,
+	isPrivateIp,
+	parseAllowedOrigins,
+	parseProxyRequest
+} from '../../docker/proxy.mjs';
 
 describe('Dynamic Audiobookshelf Proxy', () => {
 	it('blocks private, loopback, link-local, hex-mapped IPv6, NAT64, 6to4, and reserved IPs', () => {
@@ -17,17 +22,14 @@ describe('Dynamic Audiobookshelf Proxy', () => {
 		expect(isPrivateIp('fe80::1')).toBe(true);
 		expect(isPrivateIp('::ffff:127.0.0.1')).toBe(true);
 		expect(isPrivateIp('::ffff:192.168.1.100')).toBe(true);
-		// Hex IPv4-mapped IPv6 (Node URL.hostname normalization format)
 		expect(isPrivateIp('::ffff:7f00:1')).toBe(true);
 		expect(isPrivateIp('::ffff:a9fe:a9fe')).toBe(true);
 		expect(isPrivateIp('::ffff:c0a8:101')).toBe(true);
-		// Deprecated IPv4-compatible, NAT64, 6to4, Teredo
 		expect(isPrivateIp('::7f00:1')).toBe(true);
 		expect(isPrivateIp('64:ff9b::127.0.0.1')).toBe(true);
 		expect(isPrivateIp('2002:7f00:0001::')).toBe(true);
 		expect(isPrivateIp('2001:0000::1')).toBe(true);
 
-		// Public internet addresses must be allowed
 		expect(isPrivateIp('1.1.1.1')).toBe(false);
 		expect(isPrivateIp('8.8.8.8')).toBe(false);
 		expect(isPrivateIp('93.184.216.34')).toBe(false);
@@ -51,7 +53,6 @@ describe('Dynamic Audiobookshelf Proxy', () => {
 		expect(r3).not.toBeNull();
 		expect(r3?.targetUrl.href).toBe('https://audio.shik3i.net/api/items/book-123/file/track-1');
 
-		// Invalid routes, protocols, traversals, blocked ports
 		expect(parseProxyRequest('/_abs/ftp%3A%2F%2Fevil.com/status')).toBeNull();
 		expect(parseProxyRequest('/_abs/https%3A%2F%2Fevil.com/etc/passwd')).toBeNull();
 		expect(parseProxyRequest('/_abs/https%3A%2F%2Fevil.com/admin/secrets')).toBeNull();
@@ -65,20 +66,39 @@ describe('Dynamic Audiobookshelf Proxy', () => {
 		expect(parseProxyRequest('/status')).toBeNull();
 	});
 
-	it('blocks IP-literal loopback SSRF and exposes /_health when running as HTTP server', async () => {
-		const srv = createProxyServer({ allowPrivate: false, enabled: true });
+	it('parses ABS_PROXY_ALLOWED_ORIGINS strictly', () => {
+		const list = parseAllowedOrigins(
+			'https://audio.example.org, http://abs.example.net:13378/sub, ftp://bad.example, https://user:pw@bad.example'
+		);
+		expect(list.size).toBe(2);
+		expect(list.has('https://audio.example.org')).toBe(true);
+		expect(list.get('http://abs.example.net:13378')?.basePath).toBe('/sub');
+	});
+
+	it('fails closed by default and blocks unlisted origins and IP-literal loopback SSRF', async () => {
+		const srv = createProxyServer({
+			allowPrivate: false,
+			enabled: true,
+			allowedOrigins: 'http://127.0.0.1:8080,http://[::ffff:7f00:1]:8080'
+		});
 		await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', () => resolve()));
 		const addr = srv.address() as { port: number };
 		try {
 			const health = await fetch(`http://127.0.0.1:${addr.port}/_health`);
 			expect(health.status).toBe(200);
-			expect(await health.json()).toEqual({ ok: true, enabled: true });
+			expect(await health.json()).toEqual({ ok: true, enabled: true, allowedOrigins: 2 });
 
+			const unlisted = await fetch(
+				`http://127.0.0.1:${addr.port}/_abs/https%3A%2F%2Fevil.example.org/status`
+			);
+			expect(unlisted.status).toBe(403);
+			expect(unlisted.headers.get('content-security-policy')).toContain('sandbox');
+
+			// Even if allowlisted, loopback IP literals remain blocked when allowPrivate=false.
 			const ssrf = await fetch(
 				`http://127.0.0.1:${addr.port}/_abs/http%3A%2F%2F127.0.0.1%3A8080/status`
 			);
 			expect(ssrf.status).toBe(403);
-			expect(ssrf.headers.get('content-security-policy')).toContain('sandbox');
 
 			const ssrf6 = await fetch(
 				`http://127.0.0.1:${addr.port}/_abs/http%3A%2F%2F%5B%3A%3Affff%3A7f00%3A1%5D%3A8080/status`
