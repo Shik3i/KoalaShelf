@@ -140,7 +140,7 @@ cd apps/android
 - **Continuous Integration ([`ci.yml`](.github/workflows/ci.yml)):** Runs automatically on every push to `main` and on pull requests. Verifies release policy, dependency audit (`pnpm audit`), TypeScript types, linter, unit tests, web build, production Docker container startup/headers, and end-to-end test suite against Audiobookshelf in Edge. CI never publishes release artifacts.
 - **Releases ([`docs/releasing.md`](docs/releasing.md)):** Production release artifacts are published only when pushing git version tags:
   - `web-vX.Y.Z`: Multi-arch Docker image (`ghcr.io/shik3i/koalashelf`) with signed build provenance and SBOM attestations, plus a GitHub release with deployment configs.
-  - `android-vX.Y.Z`: Production Android APK (`KoalaShelf-X.Y.Z.apk`) with R8 shrinking, published as a GitHub release.
+  - `android-vX.Y.Z`: Production Android APK (`KoalaShelf-X.Y.Z.apk`) with R8 shrinking and signed build provenance, published as a GitHub release.
   - `desktop-vX.Y.Z`: Multi-platform Tauri pre-release installers (Windows `.msi`/`.exe`, macOS universal `.dmg`, Linux `.deb`/`.rpm`/`.AppImage`) with signed provenance.
   - `vX.Y.Z`: Unified release triggering all three platform workflows simultaneously.
 

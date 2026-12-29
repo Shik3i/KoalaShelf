@@ -7,7 +7,7 @@ KoalaShelf can be released using a unified version tag (`vX.Y.Z`, building web, 
 | Unified | `vX.Y.Z` | All release workflows | Builds all release artifacts with matching versions |
 | Web (Docker image) | `web-vX.Y.Z` or `vX.Y.Z` | [`release-web.yml`](../.github/workflows/release-web.yml) | `ghcr.io/shik3i/koalashelf` for linux/amd64 and linux/arm64, tagged `X.Y.Z`, `X.Y`, `X` (from 1.0) and `latest`; signed build provenance and SBOM attestations; a GitHub Release with `docker-compose.yml`, `.env.example`, `Caddyfile.example` and the SBOM |
 | Desktop | `desktop-vX.Y.Z` or `vX.Y.Z` | [`release-desktop.yml`](../.github/workflows/release-desktop.yml) | Windows (.msi, setup .exe), macOS (universal .dmg) and Linux (.deb, .rpm, .AppImage) with signed build provenance, as a GitHub pre-release (not code-signed yet) |
-| Android | `android-vX.Y.Z` or `vX.Y.Z` | [`release-android.yml`](../.github/workflows/release-android.yml) | Production APK (`KoalaShelf-X.Y.Z.apk`) with R8 code shrinking and ProGuard optimization, published as a GitHub release with release notes from `CHANGELOG.md` |
+| Android | `android-vX.Y.Z` or `vX.Y.Z` | [`release-android.yml`](../.github/workflows/release-android.yml) | Production APK (`KoalaShelf-X.Y.Z.apk`) with R8 code shrinking and ProGuard optimization and signed build provenance, published as a GitHub release with release notes from `CHANGELOG.md` |
 
 ## Steps
 
@@ -45,6 +45,10 @@ gh attestation verify oci://ghcr.io/shik3i/koalashelf:0.1.0 -R Shik3i/KoalaShelf
 
 ```bash
 gh attestation verify KoalaShelf-1.1.2.exe -R Shik3i/KoalaShelf
+```
+
+```bash
+gh attestation verify KoalaShelf-1.1.2.apk -R Shik3i/KoalaShelf
 ```
 
 ## After the first web release
